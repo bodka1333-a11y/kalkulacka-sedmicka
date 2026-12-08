@@ -106,12 +106,13 @@ th{font-size:13px;color:var(--mute);font-weight:500}td.me{font-weight:600;color:
   <table><thead><tr><th></th><th>Podle videa</th><th>Pro tebe</th></tr></thead><tbody id="cmp"></tbody></table>
   <p class="mute small" style="margin:10px 0 0">Video násobí váhu × 26 a nevidí výšku, věk ani pohyb. Tady se bazál počítá podle vzorců Mifflin‑St Jeor a Katch‑McArdle a z Garminu se berou jen aktivní kalorie, protože ty klidové nadsazuje.</p>
  </div>
- <div class="card mt"><h2>Výměny, které nebolí</h2><div style="display:flex;gap:8px;margin:10px 0"><button class="ghost" onclick="_bkD()">Stáhnout zálohu</button><label class="ghost" style="display:flex;align-items:center;cursor:pointer">Obnovit zálohu<input type="file" accept=".json" class="hide" onchange="_bkL(this.files[0])"></label></div>
+ <div class="card mt"><h2>Výměny, které nebolí</h2>
   <div class="mute small">Kolikrát za týden výměnu uděláš? Hodnoty jsou z obalů, u tvarohu orientačně.</div>
   <div id="sws"></div>
   <div class="tot"><div><span class="num" id="sK">0</span> <span class="unit">kcal týdně méně</span></div><div><span class="num" id="sS">0</span> <span class="unit">g cukru méně</span></div></div>
   <div class="mute" id="sKg"></div>
  </div>
+ <div class="card mt"><h2>Záloha a obnova dat</h2><div class="mute small">Ulož si všechna zadaná jídla, kroky, spánek i vážení do souboru nebo je obnov ze zálohy.</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="_bkD()">Stáhnout zálohu</button><label class="ghost" style="display:flex;align-items:center;cursor:pointer">Obnovit zálohu<input type="file" accept=".json" class="hide" onchange="_bkL(this.files[0])"></label></div></div>
 </section>
 
 <style>
