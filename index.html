@@ -92,7 +92,7 @@ nav svg{width:var(--nav-ico)!important;height:var(--nav-ico)!important}
 
 button, #nav a{touch-action:manipulation}
 </style>
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=2"><link rel="icon" type="image/png" href="icon.png?v=2"></head>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sedmička"><link rel="apple-touch-icon" href="icon.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=2"><link rel="icon" type="image/png" href="icon.png?v=2"></head>
 <body>
 <div class="wrap">
 
@@ -257,8 +257,12 @@ select{appearance:auto}
  <div class="card mt"><h2>Záloha a obnova dat</h2>
   <div class="mute small">Ulož si všechna zadaná jídla, kroky, spánek i vážení do souboru nebo je obnov ze zálohy.</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
-   <button type="button" class="btn" onclick="_bkD()">Vytvořit zálohu</button>
-   <label class="ghost" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0">Obnovit zálohu<input type="file" accept=".json,application/json,text/plain,*/*" class="hide" onchange="_bkL(this.files[0]);this.value=''"></label>
+   <button type="button" class="btn" onclick="_bkCopy()">Zkopírovat data</button>
+   <button type="button" class="ghost" onclick="_bkPaste()">Vložit ze schránky</button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+   <button type="button" class="ghost" style="font-size:calc(14px * var(--sc))!important;min-height:40px" onclick="_bkD()">Stáhnout soubor</button>
+   <label class="ghost" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0;font-size:calc(14px * var(--sc))!important;min-height:40px">Nahrát ze souboru<input type="file" accept=".json,application/json,text/plain,*/*" class="hide" onchange="_bkL(this.files[0]);this.value=''"></label>
   </div>
   <div class="note hide" id="bkMsg"></div>
  </div>
@@ -1358,6 +1362,54 @@ document.querySelectorAll('#nav a').forEach(a=>{
   _lastNavTap=now;
  });
 });
+
+
+window._bkApplyRaw=raw=>{
+ raw=String(raw||'').trim();
+ if(!raw)throw new Error('Schránka je prázdná');
+ if(raw.startsWith('"')&&raw.endsWith('"'))raw=JSON.parse(raw);
+ const parsed=JSON.parse(raw);
+ if(!parsed||typeof parsed!=='object')throw new Error('Neplatný formát dat');
+ parsed.t=Date.now();
+ localStorage.setItem("b7calc",JSON.stringify(parsed));
+ S=Object.assign(DEF(),parsed);
+ refresh();applyUI();day();
+ const dCnt=Object.keys(S.log||{}).filter(k=>(S.log[k]||[]).length>0).length;
+ const wCnt=(S.wts||[]).length;
+ const msg='Data úspěšně obnovena! Načteno '+dCnt+' dní jídel a '+wCnt+' záznamů váhy.';
+ const m=$('bkMsg');if(m){m.textContent=msg;m.classList.remove('hide');}
+ alert(msg);
+};
+
+window._bkCopy=async()=>{
+ const data=localStorage.getItem("b7calc")||JSON.stringify(S);
+ const m=$('bkMsg');
+ try{
+  await navigator.clipboard.writeText(data);
+  if(m){m.textContent='Záloha zkopírována do schránky. Teď ji v druhé aplikaci jen vlož.';m.classList.remove('hide');}
+ }catch(e){
+  const ta=document.createElement('textarea');
+  ta.value=data;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();
+  if(m){m.textContent='Záloha zkopírována do schránky.';m.classList.remove('hide');}
+ }
+};
+
+window._bkPaste=async()=>{
+ try{
+  let txt='';
+  if(navigator.clipboard&&navigator.clipboard.readText){
+   try{txt=await navigator.clipboard.readText();}catch(e){}
+  }
+  if(!txt){
+   txt=prompt('Podrž prst v poli níže, klepni na Vložit a potvrď OK:')||'';
+  }
+  if(!txt.trim())return;
+  window._bkApplyRaw(txt);
+ }catch(err){
+  alert('Chyba při vkládání zálohy: '+err.message);
+ }
+};
 
 }
 </script>
