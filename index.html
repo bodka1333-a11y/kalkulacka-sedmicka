@@ -228,13 +228,15 @@ select{appearance:auto}
  <div class="card">
   <div class="dnav"><button type="button" class="x" id="dPrev" aria-label="Předchozí den">‹</button><div style="flex:1 1 auto;text-align:center"><h2 id="dTitle" style="margin:0">Jídlo dnes</h2><div class="mute small" id="dSubAnchor"></div></div><button type="button" class="x" id="dNext" aria-label="Další den">›</button></div>
   <div class="anchor-bar"><span id="anchorTxt">Start 06:00</span><button type="button" class="anchor-btn" id="openSleepSheet">+ Spánek</button></div>
-  <div class="dual-cards">
-   <div class="dcard"><div class="lbl" id="dayCardLbl">Dnešní den</div><div class="val" id="shiftRem">–</div><div class="sub" id="shiftSub"></div></div>
-   <div class="dcard"><div class="lbl">Týdenní konto</div><div class="val" id="weekRem">–</div><div class="sub" id="weekSub"></div></div>
+  <div class="dcard" style="margin-bottom:14px">
+   <div style="display:flex;justify-content:space-between;align-items:baseline">
+    <div><div class="lbl" id="dayCardLbl">Dnešní den</div><div class="val" id="shiftRem">–</div><div class="sub" id="shiftSub"></div></div>
+    <div style="text-align:right"><div class="lbl">Týdenní součet</div><div id="weekRem" style="font-weight:700;font-size:calc(16px * var(--sc));margin-top:4px">–</div><div class="sub" id="weekSub"></div></div>
+   </div>
   </div>
   <div class="macros" id="dBars"></div>
   <div class="gbox mt">
-   <div class="row" style="align-items:end"><label>Kroky z hodinek<input type="number" id="gSt" inputmode="numeric" placeholder="např. 13662"></label><label>Spálené kcal z hodinek<input type="number" id="gKc" inputmode="numeric" placeholder="např. 2479"></label></div>
+   <div class="row" style="align-items:end"><label>Kroky z hodinek<input type="number" id="gSt" inputmode="numeric" placeholder="např. 10000"></label><label>Spálené kcal z hodinek<input type="number" id="gKc" inputmode="numeric" placeholder="např. 2200"></label></div>
    <div id="gRes" class="mt"></div>
   </div>
   <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between"><span class="mute small">Rychlé sady (1 ťuknutí)</span><button type="button" class="ibtn" id="sugarInfoBtn" aria-label="Info o cukru">i</button></div><div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div><div class="combos" id="combos"></div>
@@ -1281,6 +1283,27 @@ renderSleepOverview=function(){
  }
 };
 
+day();
+
+
+if(!S.garminSleepSeeded20261209){
+ S.anchors=S.anchors||{};
+ S.sleep=S.sleep||{};
+ S.anchors['2026-12-04']={bed:'22:40',wake:'06:34',sleepH:7.9,end:'22:18'};
+ S.sleep['2026-12-04']='h8';
+ S.anchors['2026-12-05']={bed:'22:18',wake:'06:41',sleepH:8.4,end:'22:13'};
+ S.sleep['2026-12-05']='h8.5';
+ S.anchors['2026-12-06']={bed:'22:13',wake:'07:28',sleepH:9.3,end:'02:48'};
+ S.sleep['2026-12-06']='h9.5';
+ S.anchors['2026-12-07']={bed:'02:48',wake:'03:44',sleepH:0.9,end:'17:52'};
+ S.sleep['2026-12-07']='h1';
+ S.anchors['2026-12-08']={bed:'17:52',wake:'23:53',sleepH:6.0,end:'22:00'};
+ S.sleep['2026-12-08']='h6';
+ S.anchors['2026-12-09']={bed:'22:00',wake:'03:30',sleepH:5.5,end:null};
+ S.sleep['2026-12-09']='h5.5';
+ S.garminSleepSeeded20261209=true;
+ save();
+}
 day();
 
 }
