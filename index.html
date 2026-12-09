@@ -77,15 +77,18 @@ nav svg{width:var(--nav-ico)!important;height:var(--nav-ico)!important}
 .preview-card{background:var(--fill);border-radius:14px;padding:14px;margin-bottom:14px}
 
 
-.anchor-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;background:var(--fill);margin-bottom:12px;font-size:calc(14px * var(--sc))}
-.anchor-btn{border:0;border-radius:10px;padding:6px 12px;background:var(--acc);color:#fff;font-weight:600;font-size:calc(13px * var(--sc));min-height:34px;white-space:nowrap}
+.anchor-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:var(--fill);margin-bottom:12px;font-size:calc(14px * var(--sc))}
+.anchor-btn{border:0;border-radius:10px;padding:7px 14px;background:var(--acc);color:#fff;font-weight:600;font-size:calc(14px * var(--sc));min-height:36px;white-space:nowrap}
 .dual-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .dcard{background:var(--fill);border-radius:16px;padding:12px 14px}
-.dcard .lbl{font-size:calc(12px * var(--sc));color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.02em}
-.dcard .val{font-size:calc(22px * var(--sc));font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.dcard .lbl{font-size:calc(11px * var(--sc));color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.dcard .val{font-size:calc(21px * var(--sc));font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
 .dcard .sub{font-size:calc(12px * var(--sc));color:var(--mute);margin-top:2px}
 .nap-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .nap-chip{background:var(--soft);color:var(--acc);border-radius:999px;padding:4px 10px;font-size:calc(12px * var(--sc));font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.acc-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;border:0;background:var(--fill);color:var(--ink);font-weight:700;font-size:calc(16px * var(--sc));margin-top:16px;text-align:left}
+.acc-btn .chev{font-size:18px;color:var(--acc);transition:transform .2s}
+.acc-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
 
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=2"><link rel="icon" type="image/png" href="icon.png?v=2"></head>
@@ -224,7 +227,7 @@ select{appearance:auto}
 <section class="view" id="v-jidlo">
  <div class="card">
   <div class="dnav"><button type="button" class="x" id="dPrev" aria-label="Předchozí den">‹</button><div style="flex:1 1 auto;text-align:center"><h2 id="dTitle" style="margin:0">Jídlo dnes</h2><div class="mute small" id="dSubAnchor"></div></div><button type="button" class="x" id="dNext" aria-label="Další den">›</button></div>
-  <div class="anchor-bar"><span id="anchorTxt">bdíš od 06:00</span><button type="button" class="anchor-btn" id="openSleepSheet">+ Spánek</button></div>
+  <div class="anchor-bar"><span id="anchorTxt">Start 06:00</span><button type="button" class="anchor-btn" id="openSleepSheet">+ Spánek</button></div>
   <div class="dual-cards">
    <div class="dcard"><div class="lbl">Palivo na šichtu</div><div class="val" id="shiftRem">–</div><div class="sub" id="shiftSub"></div></div>
    <div class="dcard"><div class="lbl">Týdenní konto</div><div class="val" id="weekRem">–</div><div class="sub" id="weekSub"></div></div>
@@ -237,8 +240,8 @@ select{appearance:auto}
   <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between"><span class="mute small">Rychlé sady (1 ťuknutí)</span><button type="button" class="ibtn" id="sugarInfoBtn" aria-label="Info o cukru">i</button></div><div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div><div class="combos" id="combos"></div>
   <div class="last mt" id="dLast"></div>
   <div class="foods" id="foods"></div>
-  <h3 class="mt" id="dLbl">Dnes zapsáno</h3>
-  <ul class="list" id="dList" style="margin-top:0"></ul>
+  <button type="button" class="acc-btn" id="toggleLog" aria-expanded="false"><span id="dLbl">Dnes zapsáno (0)</span><span class="chev">▾</span></button>
+  <ul class="list hide" id="dList" style="margin-top:6px"></ul>
   <div class="sheet hide" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sbox">
    <h3 id="shT"></h3><div class="mute small" id="shI"></div>
    <div class="chips" id="shC"></div>
@@ -248,12 +251,7 @@ select{appearance:auto}
   </div></div>
   <p class="mute small">Hodnoty jsou orientační, podle obalů a běžných tabulek. Každý den začíná od nuly, včerejšek zůstane uložený.</p>
  </div>
- <div class="card mt"><h2>Spánek</h2>
-  <div class="mute small" style="margin-bottom:8px" id="sQ">Kolik jsi dnes v noci spal? Garmin ti to ukáže ráno.</div>
-  <div class="sstep" id="sleep"><button class="pbtn" data-d="-0.5" aria-label="Ubrat půl hodiny">−</button><div class="sv"><b id="sVal">–</b><span class="mute small">hodin spánku</span></div><button class="pbtn" data-d="0.5" aria-label="Přidat půl hodiny">+</button></div>
-  <div class="light mt"><div class="lamp" id="lamp"></div><div id="sTip" class="mute">Vyber, kolik jsi spal.</div></div>
-  <div class="pnav" style="margin-top:16px"><button class="pbtn" id="swPrev" aria-label="Předchozí týden">‹</button><b id="swLbl">Tento týden</b><button class="pbtn" id="swNext" aria-label="Další týden">›</button></div><div class="dots" id="sDots"></div>
- </div>
+ 
  <div class="card mt"><h2>Záloha a obnova dat</h2>
   <div class="mute small">Ulož si všechna zadaná jídla, kroky, spánek i vážení do souboru nebo je obnov ze zálohy.</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
@@ -452,7 +450,7 @@ select{appearance:auto}
   <label>Usnutí (od)<input type="time" id="slFrom" value="22:00"></label>
   <label>Probuzení (do)<input type="time" id="slTo" value="05:30"></label>
  </div>
- <div class="num mt" style="font-size:24px" id="slCalcDur">Délka: 7,5 h (hlavní spánek)</div>
+ <div class="num mt" style="font-size:22px" id="slCalcDur">Délka: 7,5 h (hlavní spánek)</div>
  <div style="margin-top:12px">
   <label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-weight:600">
    <input type="checkbox" id="slForceMain" style="width:22px;height:22px;min-height:0">
@@ -971,6 +969,13 @@ $('wStartSet').addEventListener('click',()=>{if(confirm('Opravdu chceš přepsat
 
 if(!S.anchors)S.anchors={};
 if(!S.naps)S.naps={};
+let LOG_OPEN=false;
+
+if($('toggleLog'))$('toggleLog').addEventListener('click',()=>{
+ LOG_OPEN=!LOG_OPEN;
+ $('toggleLog').setAttribute('aria-expanded',String(LOG_OPEN));
+ $('dList').classList.toggle('hide',!LOG_OPEN);
+});
 
 function parseTimeMin(t){const[h,m]=String(t||'06:00').split(':').map(Number);return (h||0)*60+(m||0);}
 function calcSleepHours(t1,t2){
@@ -1016,6 +1021,10 @@ function updateAnchorUI(){
  const eaten=L.reduce((a,b)=>a+b.k*(b.m||1),0);
  const rem=dynK-eaten;
 
+ if($('dLbl')){
+  $('dLbl').textContent=(DAY===TODAY?'Dnes zapsáno':'Zapsáno '+dLabel(DAY))+' ('+L.length+')';
+  $('dList').classList.toggle('hide',!LOG_OPEN);
+ }
  if($('dSubAnchor')){
   $('dSubAnchor').textContent=anc.end?`blok ${anc.wake} – ${anc.end} (${fmt(awake,1)} h)`:`bdíš od ${anc.wake} (${fmt(awake,1)} h)`;
  }
@@ -1030,7 +1039,6 @@ function updateAnchorUI(){
   $('shiftRem').style.color=rem>=0?'var(--ok)':'var(--warn)';
   $('shiftSub').textContent=`${fmt(eaten)} / ${fmt(dynK)} kcal${dynK>R.k?' (+'+fmt(dynK-R.k)+' za délku dne)':''}`;
  }
- // Tydenni konto (Po-Ne)
  const wk=weekDays(DAY).filter(x=>x<=TODAY);
  let wkBudget=0,wkEaten=0;
  wk.forEach(x=>{
@@ -1045,7 +1053,6 @@ function updateAnchorUI(){
  }
 }
 
-// Prepsani day() tak, aby vzdy aktualizovalo i kotvy a tydenni konto
 const origDay=day;
 day=function(){
  origDay();
@@ -1089,7 +1096,6 @@ $('saveSlSheet').addEventListener('click',()=>{
  const dur=calcSleepHours(from,to);
  const isMain=$('slForceMain').checked;
  if(isMain){
-  // Uzavre predchozi blok casem usnuti a nastavi probuzeni pro aktualni blok
   const prevD=ymd(new Date(pd(DAY).getTime()-864e5));
   if(S.anchors[prevD]&&!S.anchors[prevD].end)S.anchors[prevD].end=from;
   S.anchors[DAY]={bed:from,wake:to,sleepH:dur,end:null};
