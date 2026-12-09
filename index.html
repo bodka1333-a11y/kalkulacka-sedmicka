@@ -134,7 +134,7 @@ th{font-size:13px;color:var(--mute);font-weight:500}td.me{font-weight:600;color:
   <div class="tot"><div><span class="num" id="sK">0</span> <span class="unit">kcal týdně méně</span></div><div><span class="num" id="sS">0</span> <span class="unit">g cukru méně</span></div></div>
   <div class="mute" id="sKg"></div>
  </div>
- <div class="card mt"><h2>Záloha a obnova dat</h2><div class="mute small">Ulož si všechna zadaná jídla, kroky, spánek i vážení do souboru nebo je obnov ze zálohy.</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="_bkD()">Stáhnout zálohu</button><label class="ghost" style="display:flex;align-items:center;cursor:pointer">Obnovit zálohu<input type="file" accept=".json" class="hide" onchange="_bkL(this.files[0])"></label></div></div>
+ 
 </section>
 
 <style>
@@ -159,7 +159,7 @@ th{font-size:13px;color:var(--mute);font-weight:500}td.me{font-weight:600;color:
   <div class="mute small" style="margin-top:6px">Tuk a svaly jsou nepovinné, opiš je z Garmin váhy. Ukážou, jestli hubneš tuk, a ne svaly.</div>
   <div class="note hide" id="wSum"></div>
   <ul class="list" id="wList"></ul>
-  <button class="ghost mt" id="wStart">Začít plán znovu od dneška</button>
+  
  </div>
 </section>
 
@@ -211,7 +211,14 @@ select{appearance:auto}
   <div class="sstep" id="sleep"><button class="pbtn" data-d="-0.5" aria-label="Ubrat půl hodiny">−</button><div class="sv"><b id="sVal">–</b><span class="mute small">hodin spánku</span></div><button class="pbtn" data-d="0.5" aria-label="Přidat půl hodiny">+</button></div>
   <div class="light mt"><div class="lamp" id="lamp"></div><div id="sTip" class="mute">Vyber, kolik jsi spal.</div></div>
   <div class="pnav" style="margin-top:16px"><button class="pbtn" id="swPrev" aria-label="Předchozí týden">‹</button><b id="swLbl">Tento týden</b><button class="pbtn" id="swNext" aria-label="Další týden">›</button></div><div class="dots" id="sDots"></div>
-  
+ </div>
+ <div class="card mt"><h2>Záloha a obnova dat</h2>
+  <div class="mute small">Ulož si všechna zadaná jídla, kroky, spánek i vážení do souboru nebo je obnov ze zálohy.</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+   <button type="button" class="btn" onclick="_bkD()">Vytvořit zálohu</button>
+   <label class="ghost" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0">Obnovit zálohu<input type="file" accept=".json,application/json,text/plain,*/*" class="hide" onchange="_bkL(this.files[0]);this.value=''"></label>
+  </div>
+  <div class="note hide" id="bkMsg"></div>
  </div>
 </section>
 
@@ -445,7 +452,7 @@ $('wd').value=TODAY;
 $('wAdd').addEventListener('click',()=>{const v=num('wv'),d=$('wd').value||TODAY;if(!(v>30&&v<300)){$('wv').focus();$('wv').placeholder='zadej váhu, např. 90,4';return;}
  const f=num('wf'),m=num('wm');S.wts=S.wts.filter(e=>e.d!==d);S.wts.push({d,w:v,f:f>3&&f<70?f:null,m:m>5&&m<80?m:null});const last=[...S.wts].sort((a,b)=>a.d<b.d?1:-1)[0];$('w').value=last.w;if(last.f)$('bf').value=last.f;['wv','wf','wm'].forEach(i=>$(i).value='');calc();});
 $('wList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.wts=S.wts.filter(x=>x.d!==b.dataset.d);calc();});
-$('wStart').addEventListener('click',()=>{S.start={d:TODAY,w:num('w')};calc();});
+
 
 function swaps(){let k=0,s=0;
  $('sws').innerHTML=SW.map(x=>{const n=S.sw[x.k];k+=n*x.kc;s+=n*x.su;return `<div class="sw"><div><div class="t">${x.t}</div><div class="d">${x.d}</div></div><div class="step"><button data-k="${x.k}" data-d="-1" aria-label="méně">−</button><span>${n}×</span><button data-k="${x.k}" data-d="1" aria-label="více">+</button></div></div>`;}).join('');
@@ -689,43 +696,6 @@ function refresh(){if(!S.start)S.start={d:TODAY,w:num('w')||91};SW.forEach(x=>{i
  [['mode','mode'],['act','act'],['pace','pace']].forEach(([id,k])=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S[k]))));
  shop();sleep();prods();calc();cmp();}
 shop();sleep();prods();calc();cmp();route();
-const DEF_COMBOS=[
- {n:'Kefír bílý + Protein',u:'sada',k:310,p:40,t:7.4,c:0},
- {n:'3 vejce + kaiserka',u:'sada',k:375,p:24.5,t:16.5,c:1},
- {n:'Tvaroh odtučn. + jablko',u:'sada',k:260,p:30.5,t:1.3,c:0},
- {n:'Tvarůžky + kaiserka',u:'sada',k:275,p:32,t:2.1,c:1}
-];
-if(!Array.isArray(S.combos)||!S.combos.length)S.combos=DEF_COMBOS;
-if(!S.fs)S.fs='2';
-if(!S.nh)S.nh='2';
-const applyUI=()=>{document.documentElement.dataset.fs=S.fs||'2';document.documentElement.dataset.nh=S.nh||'2';};
-applyUI();
-
-let UNDO_ITEM=null,UNDO_T=null;
-function showUndo(txt,fn){clearTimeout(UNDO_T);UNDO_ITEM=fn;$('undoTxt').textContent=txt;$('undoBar').classList.add('on');UNDO_T=setTimeout(()=>{$('undoBar').classList.remove('on');UNDO_ITEM=null;},5000);}
-$('undoBtn').addEventListener('click',()=>{if(UNDO_ITEM){UNDO_ITEM();UNDO_ITEM=null;$('undoBar').classList.remove('on');}});
-
-function renderCombos(){
- if($('combos'))$('combos').innerHTML=(S.combos||[]).map((c,i)=>`<button type="button" class="combo" data-ci="${i}"><span>${esc(c.n)}</span><small>${fmt(c.k)} kcal · ${fmt(c.p,1)} g bílk.</small></button>`).join('');
- if($('comboList'))$('comboList').innerHTML=(S.combos||[]).map((c,i)=>`<li><span><b>${esc(c.n)}</b><br><span class="mute small">${fmt(c.k)} kcal · ${fmt(c.p,1)} g bílk.</span></span><button type="button" class="x" data-cdel="${i}" aria-label="Smazat">×</button></li>`).join('');
-}
-renderCombos();
-if($('combos'))$('combos').addEventListener('click',e=>{const b=e.target.closest('button[data-ci]');if(!b)return;const c=S.combos[Number(b.dataset.ci)];(S.log[DAY]=S.log[DAY]||[]).push({n:c.n,u:c.u||'sada',k:c.k,p:c.p,t:c.t||0,c:c.c||0});day();save();});
-if($('sugarInfoBtn'))$('sugarInfoBtn').addEventListener('click',()=>$('sugarInfoBox').classList.toggle('hide'));
-
-$('openSet').addEventListener('click',()=>{
- $('setGcorr').value=S.gcorr||'';
- renderCombos();
- $('setSheet').classList.remove('hide');
-});
-$('closeSet').addEventListener('click',()=>$('setSheet').classList.add('hide'));
-$('setSheet').addEventListener('click',e=>{if(e.target.id==='setSheet')$('setSheet').classList.add('hide');});
-seg('segFs','fs',()=>{applyUI();save();});
-seg('segNh','nh',()=>{applyUI();save();});
-$('setGcorr').addEventListener('input',()=>{const v=num('setGcorr');S.gcorr=v>0?v:0;calc();save();});
-$('cbAdd').addEventListener('click',()=>{const n=$('cbN').value.trim(),k=num('cbK'),p=num('cbP')||0;if(!n||!(k>0))return;S.combos.push({n,u:'sada',k,p,t:num('cbT')||0,c:num('cbC')||0});['cbN','cbK','cbP'].forEach(i=>$(i).value='');$('cbT').value='0';$('cbC').value='0';renderCombos();save();});
-$('comboList').addEventListener('click',e=>{const b=e.target.closest('button[data-cdel]');if(!b)return;S.combos.splice(Number(b.dataset.cdel),1);renderCombos();save();});
-
 BOOT=false;window._bkD=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([localStorage.getItem("b7calc")||"{}"]));a.download="zaloha-sedmicka.json";a.click()};window._bkL=f=>{let r=new FileReader();r.onload=()=>{localStorage.setItem("b7calc",r.result);location.reload()};r.readAsText(f)};
 const DEF=()=>({mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[]});
 function merge(a,b){/* a = novější základ, b = starší: doplní dny a vážení, které v a chybí */
@@ -751,6 +721,79 @@ function merge(a,b){/* a = novější základ, b = starší: doplní dny a váž
   if(RR&&(RR.t||0)>(S.t||0)){S=merge(RR,S);S.t=RR.t;try{localStorage.setItem('b7calc',JSON.stringify(S));}catch(e){}BOOT=true;refresh();BOOT=false;window._bkD=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([localStorage.getItem("b7calc")||"{}"]));a.download="zaloha-sedmicka.json";a.click()};window._bkL=f=>{let r=new FileReader();r.onload=()=>{localStorage.setItem("b7calc",r.result);location.reload()};r.readAsText(f)};}}catch(e){}});
  $('sync').textContent='Ukládá se do tvého účtu, uvidíš to na každém zařízení.';
 }catch(e){}})();
+
+window._bkD=()=>{
+ const data=localStorage.getItem("b7calc")||JSON.stringify(S);
+ const blob=new Blob([data],{type:"application/json"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="zaloha-sedmicka-"+TODAY+".json";
+ document.body.appendChild(a);a.click();a.remove();
+ const m=$('bkMsg');if(m){m.textContent='Záloha vytvořena a stažena ('+a.download+').';m.classList.remove('hide');}
+};
+window._bkL=f=>{
+ if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{
+  try{
+   let raw=String(r.result||'').trim();
+   if(raw.startsWith('"')&&raw.endsWith('"'))raw=JSON.parse(raw);
+   const parsed=JSON.parse(raw);
+   if(!parsed||typeof parsed!=='object')throw new Error('Neplatný formát souboru');
+   parsed.t=Date.now();
+   localStorage.setItem("b7calc",JSON.stringify(parsed));
+   S=Object.assign(DEF(),parsed);
+   refresh();
+   const dCnt=Object.keys(S.log||{}).filter(k=>(S.log[k]||[]).length>0).length;
+   const wCnt=(S.wts||[]).length;
+   const msg='Záloha úspěšně obnovena! Načteno '+dCnt+' dní jídel a '+wCnt+' záznamů váhy.';
+   const m=$('bkMsg');if(m){m.textContent=msg;m.classList.remove('hide');}
+   alert(msg);
+  }catch(err){
+   alert('Chyba při obnově zálohy: '+err.message);
+  }
+ };
+ r.readAsText(f);
+};
+
+const DEF_COMBOS=[
+ {n:'Kefír bílý + Protein',u:'sada',k:310,p:40,t:7.4,c:0},
+ {n:'3 vejce + kaiserka',u:'sada',k:375,p:24.5,t:16.5,c:1},
+ {n:'Tvaroh odtučn. + jablko',u:'sada',k:260,p:30.5,t:1.3,c:0},
+ {n:'Tvarůžky + kaiserka',u:'sada',k:275,p:32,t:2.1,c:1}
+];
+if(!Array.isArray(S.combos)||!S.combos.length)S.combos=DEF_COMBOS;
+if(!S.fs)S.fs='2';
+if(!S.nh)S.nh='2';
+const applyUI=()=>{document.documentElement.dataset.fs=S.fs||'2';document.documentElement.dataset.nh=S.nh||'2';};
+applyUI();
+
+let UNDO_ITEM=null,UNDO_T=null;
+function showUndo(txt,fn){clearTimeout(UNDO_T);UNDO_ITEM=fn;$('undoTxt').textContent=txt;$('undoBar').classList.add('on');UNDO_T=setTimeout(()=>{$('undoBar').classList.remove('on');UNDO_ITEM=null;},5000);}
+if($('undoBtn'))$('undoBtn').addEventListener('click',()=>{if(UNDO_ITEM){UNDO_ITEM();UNDO_ITEM=null;$('undoBar').classList.remove('on');}});
+
+function renderCombos(){
+ if($('combos'))$('combos').innerHTML=(S.combos||[]).map((c,i)=>`<button type="button" class="combo" data-ci="${i}"><span>${esc(c.n)}</span><small>${fmt(c.k)} kcal · ${fmt(c.p,1)} g bílk.</small></button>`).join('');
+ if($('comboList'))$('comboList').innerHTML=(S.combos||[]).map((c,i)=>`<li><span><b>${esc(c.n)}</b><br><span class="mute small">${fmt(c.k)} kcal · ${fmt(c.p,1)} g bílk.</span></span><button type="button" class="x" data-cdel="${i}" aria-label="Smazat">×</button></li>`).join('');
+}
+renderCombos();
+if($('combos'))$('combos').addEventListener('click',e=>{const b=e.target.closest('button[data-ci]');if(!b)return;const c=S.combos[Number(b.dataset.ci)];(S.log[DAY]=S.log[DAY]||[]).push({n:c.n,u:c.u||'sada',k:c.k,p:c.p,t:c.t||0,c:c.c||0});day();save();});
+if($('sugarInfoBtn'))$('sugarInfoBtn').addEventListener('click',()=>$('sugarInfoBox').classList.toggle('hide'));
+
+if($('openSet'))$('openSet').addEventListener('click',()=>{
+ $('setGcorr').value=S.gcorr||'';
+ renderCombos();
+ $('setSheet').classList.remove('hide');
+});
+if($('closeSet'))$('closeSet').addEventListener('click',()=>$('setSheet').classList.add('hide'));
+if($('setSheet'))$('setSheet').addEventListener('click',e=>{if(e.target.id==='setSheet')$('setSheet').classList.add('hide');});
+seg('segFs','fs',()=>{applyUI();save();});
+seg('segNh','nh',()=>{applyUI();save();});
+if($('setGcorr'))$('setGcorr').addEventListener('input',()=>{const v=num('setGcorr');S.gcorr=v>0?v:0;calc();save();});
+if($('cbAdd'))$('cbAdd').addEventListener('click',()=>{const n=$('cbN').value.trim(),k=num('cbK'),p=num('cbP')||0;if(!n||!(k>0))return;S.combos.push({n,u:'sada',k,p,t:num('cbT')||0,c:num('cbC')||0});['cbN','cbK','cbP'].forEach(i=>$(i).value='');$('cbT').value='0';$('cbC').value='0';renderCombos();save();});
+if($('comboList'))$('comboList').addEventListener('click',e=>{const b=e.target.closest('button[data-cdel]');if(!b)return;S.combos.splice(Number(b.dataset.cdel),1);renderCombos();save();});
+if($('wStartSet'))$('wStartSet').addEventListener('click',()=>{if(confirm('Opravdu chceš přepsat začátek plánu na dnešní datum?')){S.start={d:TODAY,w:num('w')};calc();$('setSheet').classList.add('hide');}});
+
 }
 </script>
 
@@ -771,8 +814,12 @@ function merge(a,b){/* a = novější základ, b = starší: doplní dny a váž
   <div class="row mt"><label style="flex:2 1 150px">Název sady<input id="cbN" placeholder="např. Kefír + protein"></label><label>kcal<input type="number" id="cbK" inputmode="numeric"></label><label>Bílk. (g)<input type="number" id="cbP" inputmode="numeric"></label></div>
   <div class="row mt"><label>Tuky (g)<input type="number" id="cbT" inputmode="numeric" value="0"></label><label>Přid. cukr (g)<input type="number" id="cbC" inputmode="numeric" value="0"></label><button type="button" class="btn" id="cbAdd">Přidat sadu</button></div>
  </div>
- <div class="mt"><h3>Data a záloha</h3>
-  <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn" onclick="_bkD()">Stáhnout zálohu</button><label class="ghost" style="display:flex;align-items:center;cursor:pointer">Obnovit<input type="file" accept=".json" class="hide" onchange="_bkL(this.files[0])"></label></div>
+ <div class="mt"><h3>Záloha a správa plánu</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+   <button type="button" class="btn" onclick="_bkD()">Vytvořit zálohu</button>
+   <label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer;margin:0">Obnovit zálohu<input type="file" accept=".json,application/json,text/plain,*/*" class="hide" onchange="_bkL(this.files[0]);this.value=''"></label>
+  </div>
+  <div style="margin-top:12px"><button type="button" class="ghost" id="wStartSet" style="color:var(--bad)">Začít plán znovu od dneška</button></div>
  </div>
 </div></div>
 
