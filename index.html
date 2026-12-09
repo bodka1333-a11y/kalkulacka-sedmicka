@@ -229,7 +229,7 @@ select{appearance:auto}
   <div class="dnav"><button type="button" class="x" id="dPrev" aria-label="Předchozí den">‹</button><div style="flex:1 1 auto;text-align:center"><h2 id="dTitle" style="margin:0">Jídlo dnes</h2><div class="mute small" id="dSubAnchor"></div></div><button type="button" class="x" id="dNext" aria-label="Další den">›</button></div>
   <div class="anchor-bar"><span id="anchorTxt">Start 06:00</span><button type="button" class="anchor-btn" id="openSleepSheet">+ Spánek</button></div>
   <div class="dual-cards">
-   <div class="dcard"><div class="lbl">Palivo na šichtu</div><div class="val" id="shiftRem">–</div><div class="sub" id="shiftSub"></div></div>
+   <div class="dcard"><div class="lbl" id="dayCardLbl">Dnešní den</div><div class="val" id="shiftRem">–</div><div class="sub" id="shiftSub"></div></div>
    <div class="dcard"><div class="lbl">Týdenní konto</div><div class="val" id="weekRem">–</div><div class="sub" id="weekSub"></div></div>
   </div>
   <div class="macros" id="dBars"></div>
@@ -1202,6 +1202,86 @@ if($('saveNapSleep'))$('saveNapSleep').addEventListener('click',()=>{
  $('slSheet').classList.add('hide');
  save();day();sleep();
 });
+
+
+getAwakeHours=function(d){
+ const anc=S.anchors[d]||{wake:'06:00',end:null};
+ const wMin=parseTimeMin(anc.wake);
+ if(anc.end){
+  let diff=parseTimeMin(anc.end)-wMin;
+  if(diff<=0)diff+=1440;
+  return Math.max(6,Math.min(26,Math.round((diff/60)*10)/10));
+ }
+ if(d===TODAY){
+  const now=new Date(),nMin=now.getHours()*60+now.getMinutes();
+  let diff=nMin-wMin;
+  if(diff<0)diff+=1440;
+  return Math.max(1,Math.round((diff/60)*10)/10);
+ }
+ return 16;
+};
+
+updateAnchorUI=function(){
+ const anc=S.anchors[DAY]||{wake:'06:00',sleepH:slH(S.sleep[DAY]),end:null};
+ const naps=S.naps[DAY]||[];
+ const napSum=naps.reduce((a,x)=>a+x.h,0);
+ const awake=getAwakeHours(DAY);
+ const dynK=getShiftTarget(DAY);
+ const L=S.log[DAY]||[];
+ const eaten=L.reduce((a,b)=>a+b.k*(b.m||1),0);
+ const rem=dynK-eaten;
+
+ if($('dTitle'))$('dTitle').textContent=dFullLabel(DAY);
+ if($('dayCardLbl'))$('dayCardLbl').textContent=DAY===TODAY?'Dnešní den':'Ten den';
+ if($('dLbl')){
+  $('dLbl').textContent=(DAY===TODAY?'Dnes zapsáno':'Zapsáno '+dLabel(DAY))+' ('+L.length+')';
+  $('dList').classList.toggle('hide',!LOG_OPEN);
+ }
+ if($('dSubAnchor')){
+  $('dSubAnchor').textContent=anc.end
+   ?`Den trval ${fmt(awake,1)} h (${anc.wake} → ${anc.end})`
+   :`Vzhůru od ${anc.wake} (${fmt(awake,1)} h)`;
+ }
+ if($('anchorTxt')){
+  let txt=`Start ${anc.wake}`;
+  if(anc.sleepH)txt+=` · spánek ${fmt(anc.sleepH,1)} h`;
+  if(napSum>0)txt+=` (+${fmt(napSum,1)} h šlofík)`;
+  $('anchorTxt').textContent=txt;
+ }
+ if($('shiftRem')){
+  $('shiftRem').textContent=(rem>=0?'Zbývá '+fmt(rem):'Přes '+fmt(-rem))+' kcal';
+  $('shiftRem').style.color=rem>=0?'var(--ok)':'var(--warn)';
+  $('shiftSub').textContent=`${fmt(eaten)} / ${fmt(dynK)} kcal${dynK>R.k?' (+'+fmt(dynK-R.k)+' za delší den)':''}`;
+ }
+ // Tydenni konto: pocita jen dny v tydnu, kdy se opravdu zapisovalo jidlo
+ const wk=weekDays(DAY).filter(x=>x<=TODAY && (S.log[x]||[]).length>0);
+ let wkBudget=0,wkEaten=0;
+ wk.forEach(x=>{
+  wkBudget+=getShiftTarget(x);
+  wkEaten+=(S.log[x]||[]).reduce((a,b)=>a+b.k*(b.m||1),0);
+ });
+ const wkBal=wkBudget-wkEaten;
+ if($('weekRem')){
+  $('weekRem').textContent=wk.length?((wkBal>=0?'+'+fmt(wkBal):'−'+fmt(-wkBal))+' kcal'):'–';
+  $('weekRem').style.color=wkBal>=0?'var(--ok)':'var(--warn)';
+  $('weekSub').textContent=wk.length?`týden (${wk.length} d): ${fmt(wkEaten)} / ${fmt(wkBudget)}`:'zatím bez zápisu';
+ }
+};
+
+const prevRenderSl=renderSleepOverview;
+renderSleepOverview=function(){
+ prevRenderSl();
+ const anc=S.anchors[DAY];
+ if(anc&&$('slDayOverview')){
+  const awake=getAwakeHours(DAY);
+  const info=anc.end
+   ?`Den trval <b>${fmt(awake,1)} h</b> (od probuzení v ${anc.wake} do usnutí v ${anc.end}).`
+   :`Den běží od <b>${anc.wake}</b> (zatím vzhůru ${fmt(awake,1)} h).`;
+  $('slDayOverview').insertAdjacentHTML('afterbegin',`<div class="note" style="margin-bottom:10px">${info}</div>`);
+ }
+};
+
+day();
 
 }
 </script>
