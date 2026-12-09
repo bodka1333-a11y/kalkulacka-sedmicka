@@ -90,7 +90,7 @@ nav svg{width:var(--nav-ico)!important;height:var(--nav-ico)!important}
 .acc-btn .chev{font-size:18px;color:var(--acc);transition:transform .2s}
 .acc-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
 
-button{touch-action:manipulation}
+button, #nav a{touch-action:manipulation}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=2"><link rel="icon" type="image/png" href="icon.png?v=2"></head>
 <body>
@@ -1338,28 +1338,26 @@ day=function(){
 day();
 
 
-document.querySelectorAll('nav button, .tabbar button, [data-tab]').forEach(btn=>{
- let lastTap=0;
- btn.addEventListener('click',()=>{
+
+
+
+
+
+
+let _lastNavTap=0;
+document.querySelectorAll('#nav a').forEach(a=>{
+ a.addEventListener('click',e=>{
   const now=Date.now();
-  const isActive=btn.classList.contains('on')||btn.classList.contains('active')||btn.getAttribute('aria-selected')==='true';
-  if(isActive && (now-lastTap<450 || window.scrollY>60)){
-   window.scrollTo({top:0,behavior:'smooth'});
+  const isCurrent=a.getAttribute('aria-current')==='true';
+  if(isCurrent){
+   e.preventDefault();
+   if(window.scrollY>20 || (now-_lastNavTap)<500){
+    window.scrollTo({top:0,behavior:'smooth'});
+   }
   }
-  lastTap=now;
+  _lastNavTap=now;
  });
 });
-
-
-document.addEventListener('click',e=>{
- const btn=e.target.closest('button');
- if(!btn)return;
- const bar=btn.closest('nav,footer,.tabs,.tabbar,.bnav,.bottom');
- if(!bar)return;
- if(window.scrollY>40){
-  window.scrollTo({top:0,behavior:'smooth'});
- }
-},true);
 
 }
 </script>
