@@ -251,7 +251,12 @@ select{appearance:auto}
   </div></div>
   <p class="mute small">Hodnoty jsou orientační, podle obalů a běžných tabulek. Každý den začíná od nuly, včerejšek zůstane uložený.</p>
  </div>
- 
+ <div class="card mt hide"><h2>Spánek</h2>
+  <div class="mute small" style="margin-bottom:8px" id="sQ">Kolik jsi dnes v noci spal? Garmin ti to ukáže ráno.</div>
+  <div class="sstep" id="sleep"><button class="pbtn" data-d="-0.5" aria-label="Ubrat půl hodiny">−</button><div class="sv"><b id="sVal">–</b><span class="mute small">hodin spánku</span></div><button class="pbtn" data-d="0.5" aria-label="Přidat půl hodiny">+</button></div>
+  <div class="light mt"><div class="lamp" id="lamp"></div><div id="sTip" class="mute">Vyber, kolik jsi spal.</div></div>
+  <div class="pnav" style="margin-top:16px"><button class="pbtn" id="swPrev" aria-label="Předchozí týden">‹</button><b id="swLbl">Tento týden</b><button class="pbtn" id="swNext" aria-label="Další týden">›</button></div><div class="dots" id="sDots"></div>
+ </div>
  <div class="card mt"><h2>Záloha a obnova dat</h2>
   <div class="mute small">Ulož si všechna zadaná jídla, kroky, spánek i vážení do souboru nebo je obnov ze zálohy.</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
@@ -294,7 +299,7 @@ select{appearance:auto}
   <div class="fig" id="cFig" style="min-height:220px;margin-top:12px"><svg id="cChart" role="img" aria-label="Porovnání spánku, jídla, výdeje a kroků"></svg></div>
   <div class="mute small" id="cInfo">Ťukni na den v grafu.</div>
  </div>
- <div class="card mt"><h2>Spánek</h2>
+ <div class="card mt hide"><h2>Spánek</h2>
   <div class="mute small">Posledních 5 týdnů. Ťukni na den a otevře se v Dnes, kde ho doplníš nebo opravíš.</div>
   <div class="cal mt"><span>po</span><span>út</span><span>st</span><span>čt</span><span>pá</span><span>so</span><span>ne</span></div>
   <div class="cal" id="sCal"></div>
@@ -445,7 +450,7 @@ select{appearance:auto}
 
 <div class="sheet hide" id="slSheet" role="dialog" aria-modal="true"><div class="sbox">
  <div style="display:flex;justify-content:space-between;align-items:center"><h2>Zapsat spánek</h2><button type="button" class="ghost" id="closeSlSheet" style="min-height:38px;padding:4px 14px">Zrušit</button></div>
- <div class="mute small mt">Zadej čas zpětně, až se probudíš. Spánek nad 4 h automaticky uzavře předchozí blok a založí nový den.</div>
+ <div class="mute small mt">Zadej čas zpětně, až se probudíš. Spánek nad 4 h uzavře předchozí blok a založí nový den.</div>
  <div class="row mt">
   <label>Usnutí (od)<input type="time" id="slFrom" value="22:00"></label>
   <label>Probuzení (do)<input type="time" id="slTo" value="05:30"></label>
@@ -1067,7 +1072,7 @@ function updateSlPreview(){
  $('slCalcDur').textContent=`Délka: ${fmt(dur,1)} h (${isMain?'hlavní spánek – nový den':'šlofík do dnešního dne'})`;
 }
 
-$('openSleepSheet').addEventListener('click',()=>{
+if($('openSleepSheet'))$('openSleepSheet').addEventListener('click',()=>{
  const anc=S.anchors[DAY]||{};
  $('slFrom').value=anc.bed||'22:30';
  $('slTo').value=anc.wake||'06:00';
@@ -1076,22 +1081,22 @@ $('openSleepSheet').addEventListener('click',()=>{
  $('dayNaps').innerHTML=naps.map((n,i)=>`<span class="nap-chip">Šlofík ${n.from}–${n.to} (${fmt(n.h,1)} h) <b style="cursor:pointer" data-ndel="${i}">×</b></span>`).join('');
  $('slSheet').classList.remove('hide');
 });
-$('closeSlSheet').addEventListener('click',()=>$('slSheet').classList.add('hide'));
-$('slSheet').addEventListener('click',e=>{if(e.target.id==='slSheet')$('slSheet').classList.add('hide');});
-$('slFrom').addEventListener('input',updateSlPreview);
-$('slTo').addEventListener('input',updateSlPreview);
-$('slForceMain').addEventListener('change',e=>{
+if($('closeSlSheet'))$('closeSlSheet').addEventListener('click',()=>$('slSheet').classList.add('hide'));
+if($('slSheet'))$('slSheet').addEventListener('click',e=>{if(e.target.id==='slSheet')$('slSheet').classList.add('hide');});
+if($('slFrom'))$('slFrom').addEventListener('input',updateSlPreview);
+if($('slTo'))$('slTo').addEventListener('input',updateSlPreview);
+if($('slForceMain'))$('slForceMain').addEventListener('change',e=>{
  const dur=calcSleepHours($('slFrom').value,$('slTo').value);
  $('slCalcDur').textContent=`Délka: ${fmt(dur,1)} h (${e.target.checked?'hlavní spánek – nový den':'šlofík do dnešního dne'})`;
 });
-$('dayNaps').addEventListener('click',e=>{
+if($('dayNaps'))$('dayNaps').addEventListener('click',e=>{
  const b=e.target.closest('[data-ndel]');if(!b)return;
  S.naps[DAY].splice(Number(b.dataset.ndel),1);
  const totalSl=(S.anchors[DAY]?.sleepH||0)+(S.naps[DAY]||[]).reduce((a,x)=>a+x.h,0);
  if(totalSl>0)S.sleep[DAY]='h'+Math.round(totalSl*2)/2;
  save();day();sleep();$('openSleepSheet').click();
 });
-$('saveSlSheet').addEventListener('click',()=>{
+if($('saveSlSheet'))$('saveSlSheet').addEventListener('click',()=>{
  const from=$('slFrom').value,to=$('slTo').value;
  const dur=calcSleepHours(from,to);
  const isMain=$('slForceMain').checked;
