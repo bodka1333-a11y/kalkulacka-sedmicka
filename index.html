@@ -227,13 +227,7 @@ select{appearance:auto}
 <section class="view" id="v-jidlo">
  <div class="card">
   <div class="dnav"><button type="button" class="x" id="dPrev" aria-label="Předchozí den">‹</button><div style="flex:1 1 auto;text-align:center"><h2 id="dTitle" style="margin:0">Jídlo dnes</h2><div class="mute small" id="dSubAnchor"></div></div><button type="button" class="x" id="dNext" aria-label="Další den">›</button></div>
-  <div class="anchor-bar"><span id="anchorTxt">Start 06:00</span><button type="button" class="anchor-btn" id="openSleepSheet">+ Spánek</button></div>
-  <div class="dcard" style="margin-bottom:14px">
-   <div style="display:flex;justify-content:space-between;align-items:baseline">
-    <div><div class="lbl" id="dayCardLbl">Dnešní den</div><div class="val" id="shiftRem">–</div><div class="sub" id="shiftSub"></div></div>
-    <div style="text-align:right"><div class="lbl">Týdenní součet</div><div id="weekRem" style="font-weight:700;font-size:calc(16px * var(--sc));margin-top:4px">–</div><div class="sub" id="weekSub"></div></div>
-   </div>
-  </div>
+  <div class="anchor-bar"><span id="anchorTxt">Spánek 5,5 h · vzhůru od 06:00</span><button type="button" class="anchor-btn" id="openSleepSheet">+ Spánek</button></div>
   <div class="macros" id="dBars"></div>
   <div class="gbox mt">
    <div class="row" style="align-items:end"><label>Kroky z hodinek<input type="number" id="gSt" inputmode="numeric" placeholder="např. 10000"></label><label>Spálené kcal z hodinek<input type="number" id="gKc" inputmode="numeric" placeholder="např. 2200"></label></div>
@@ -1304,6 +1298,42 @@ if(!S.garminSleepSeeded20261209){
  S.garminSleepSeeded20261209=true;
  save();
 }
+day();
+
+
+day=function(){
+ const dynK=getShiftTarget(DAY);
+ const origK=R.k;
+ R.k=dynK;
+ origDay();
+ R.k=origK;
+
+ const anc=S.anchors[DAY]||{wake:'06:00',sleepH:slH(S.sleep[DAY]),end:null};
+ const naps=S.naps[DAY]||[];
+ const napSum=naps.reduce((a,x)=>a+x.h,0);
+ const awake=getAwakeHours(DAY);
+ const L=S.log[DAY]||[];
+
+ if($('dTitle'))$('dTitle').textContent=dFullLabel(DAY);
+ if($('dSubAnchor')){
+  $('dSubAnchor').textContent=anc.end
+   ?`Den trval ${fmt(awake,1)} h (${anc.wake} → ${anc.end})`
+   :`Vzhůru od ${anc.wake} (${fmt(awake,1)} h)`;
+ }
+ if($('anchorTxt')){
+  const slTotal=(anc.sleepH||0)+napSum;
+  $('anchorTxt').textContent=slTotal>0
+   ?`Spánek ${fmt(slTotal,1)} h · start ${anc.wake}`
+   :`Start ${anc.wake} · spánek nezadán`;
+ }
+ if($('dLbl')){
+  $('dLbl').textContent=(DAY===TODAY?'Dnes zapsáno':'Zapsáno '+dLabel(DAY))+' ('+L.length+')';
+  $('dList').classList.toggle('hide',!LOG_OPEN);
+ }
+ if(dynK>origK&&$('dBars')){
+  $('dBars').insertAdjacentHTML('beforeend',`<div class="mute small" style="margin-top:-4px;color:var(--acc)">Limit navýšen o +${fmt(dynK-origK)} kcal, protože den trval ${fmt(awake,1)} h.</div>`);
+ }
+};
 day();
 
 }
