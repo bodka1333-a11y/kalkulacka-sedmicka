@@ -449,23 +449,18 @@ select{appearance:auto}
 </section>
 
 <div class="sheet hide" id="slSheet" role="dialog" aria-modal="true"><div class="sbox">
- <div style="display:flex;justify-content:space-between;align-items:center"><h2>Zapsat spánek</h2><button type="button" class="ghost" id="closeSlSheet" style="min-height:38px;padding:4px 14px">Zrušit</button></div>
- <div class="mute small mt">Zadej čas zpětně, až se probudíš. Spánek nad 4 h uzavře předchozí blok a založí nový den.</div>
+ <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="slSheetTitle">Spánek</h2><button type="button" class="ghost" id="closeSlSheet" style="min-height:38px;padding:4px 14px">Zavřít</button></div>
+ <div class="mute small mt">Zadej čas spánku (klidně zpětně). Vyber, jestli šlo o hlavní noc (začátek dne), nebo jen o šlofíka během pauzy.</div>
  <div class="row mt">
   <label>Usnutí (od)<input type="time" id="slFrom" value="22:00"></label>
   <label>Probuzení (do)<input type="time" id="slTo" value="05:30"></label>
  </div>
- <div class="num mt" style="font-size:22px" id="slCalcDur">Délka: 7,5 h (hlavní spánek)</div>
- <div style="margin-top:12px">
-  <label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-weight:600">
-   <input type="checkbox" id="slForceMain" style="width:22px;height:22px;min-height:0">
-   <span>Ukončit předchozí blok (hlavní spánek)</span>
-  </label>
+ <div class="num mt" style="font-size:22px" id="slCalcDur">Délka: 7,5 h</div>
+ <div style="display:grid;gap:8px;margin-top:14px">
+  <button type="button" class="btn" id="saveMainSleep">Uložit jako start dne (hlavní spánek)</button>
+  <button type="button" class="ghost" id="saveNapSleep">Přidat jako šlofík k dnešku</button>
  </div>
- <div class="nap-list" id="dayNaps"></div>
- <div class="row mt">
-  <button type="button" class="btn" id="saveSlSheet">Uložit spánek</button>
- </div>
+ <div class="mt" id="slDayOverview"></div>
 </div></div>
 
 <div class="undo" id="undoBar"><span id="undoTxt">Smazáno</span><button type="button" id="undoBtn">Zpět</button></div>
@@ -1113,6 +1108,97 @@ if($('saveSlSheet'))$('saveSlSheet').addEventListener('click',()=>{
   const napSum=S.naps[DAY].reduce((a,x)=>a+x.h,0);
   S.sleep[DAY]='h'+Math.round((baseH+napSum)*2)/2;
  }
+ $('slSheet').classList.add('hide');
+ save();day();sleep();
+});
+
+
+const dFullLabel=d=>{
+ const dt=pd(d);
+ const dayStr=dt.toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric'});
+ if(d===TODAY)return 'Dnes · '+dayStr;
+ const yest=ymd(new Date(pd(TODAY).getTime()-864e5));
+ if(d===yest)return 'Včera · '+dayStr;
+ return dayStr;
+};
+
+const prevUpdateAnchor=updateAnchorUI;
+updateAnchorUI=function(){
+ prevUpdateAnchor();
+ if($('dTitle'))$('dTitle').textContent=dFullLabel(DAY);
+};
+day();
+
+function renderSleepOverview(){
+ const anc=S.anchors[DAY];
+ const naps=S.naps[DAY]||[];
+ let html='<div class="mute small" style="margin-bottom:6px">Zapsáno pro <b>'+dFullLabel(DAY)+'</b>:</div><ul class="list" style="margin-top:0">';
+ if(anc&&anc.sleepH){
+  html+=`<li><span><b>Hlavní spánek (start dne)</b><br><span class="mute small">${anc.bed||'–'} – ${anc.wake} (${fmt(anc.sleepH,1)} h)</span></span><button type="button" class="x" id="delMainSl" aria-label="Smazat">×</button></li>`;
+ }else{
+  html+='<li class="mute small">Hlavní spánek zatím nezadán (počítá se výchozí start 06:00).</li>';
+ }
+ naps.forEach((n,i)=>{
+  html+=`<li><span><b>Šlofík</b><br><span class="mute small">${n.from} – ${n.to} (${fmt(n.h,1)} h)</span></span><button type="button" class="x" data-ndel="${i}" aria-label="Smazat">×</button></li>`;
+ });
+ html+='</ul>';
+ if($('slDayOverview'))$('slDayOverview').innerHTML=html;
+}
+
+updateSlPreview=function(){
+ const dur=calcSleepHours($('slFrom').value,$('slTo').value);
+ if($('slCalcDur'))$('slCalcDur').textContent=`Délka spánku: ${fmt(dur,1)} h`;
+};
+
+$('openSleepSheet').onclick=()=>{
+ const anc=S.anchors[DAY]||{};
+ $('slSheetTitle').textContent='Spánek · '+dFullLabel(DAY);
+ $('slFrom').value=anc.bed||'22:00';
+ $('slTo').value=anc.wake||'05:30';
+ updateSlPreview();
+ renderSleepOverview();
+ $('slSheet').classList.remove('hide');
+};
+
+if($('slDayOverview'))$('slDayOverview').addEventListener('click',e=>{
+ if(e.target.id==='delMainSl'){
+  delete S.anchors[DAY];
+  const napSum=(S.naps[DAY]||[]).reduce((a,x)=>a+x.h,0);
+  if(napSum>0)S.sleep[DAY]='h'+Math.round(napSum*2)/2;
+  else delete S.sleep[DAY];
+  save();day();sleep();renderSleepOverview();
+  return;
+ }
+ const b=e.target.closest('[data-ndel]');
+ if(b){
+  S.naps[DAY].splice(Number(b.dataset.ndel),1);
+  const totalSl=(S.anchors[DAY]?.sleepH||0)+(S.naps[DAY]||[]).reduce((a,x)=>a+x.h,0);
+  if(totalSl>0)S.sleep[DAY]='h'+Math.round(totalSl*2)/2;
+  else delete S.sleep[DAY];
+  save();day();sleep();renderSleepOverview();
+ }
+});
+
+if($('saveMainSleep'))$('saveMainSleep').addEventListener('click',()=>{
+ const from=$('slFrom').value,to=$('slTo').value;
+ const dur=calcSleepHours(from,to);
+ const prevD=ymd(new Date(pd(DAY).getTime()-864e5));
+ if(S.anchors[prevD]&&!S.anchors[prevD].end)S.anchors[prevD].end=from;
+ S.anchors[DAY]={bed:from,wake:to,sleepH:dur,end:null};
+ const napSum=(S.naps[DAY]||[]).reduce((a,x)=>a+x.h,0);
+ S.sleep[DAY]='h'+Math.round((dur+napSum)*2)/2;
+ $('slSheet').classList.add('hide');
+ save();day();sleep();
+});
+
+if($('saveNapSleep'))$('saveNapSleep').addEventListener('click',()=>{
+ const from=$('slFrom').value,to=$('slTo').value;
+ const dur=calcSleepHours(from,to);
+ S.naps[DAY]=S.naps[DAY]||[];
+ S.naps[DAY].push({from,to,h:dur});
+ const baseH=S.anchors[DAY]?.sleepH||slH(S.sleep[DAY])||0;
+ const napSum=S.naps[DAY].reduce((a,x)=>a+x.h,0);
+ S.sleep[DAY]='h'+Math.round((baseH+napSum)*2)/2;
  $('slSheet').classList.add('hide');
  save();day();sleep();
 });
