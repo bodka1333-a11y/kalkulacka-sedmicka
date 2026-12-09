@@ -1336,6 +1336,19 @@ day=function(){
 };
 day();
 
+
+document.querySelectorAll('nav button, .tabbar button, [data-tab]').forEach(btn=>{
+ let lastTap=0;
+ btn.addEventListener('click',()=>{
+  const now=Date.now();
+  const isActive=btn.classList.contains('on')||btn.classList.contains('active')||btn.getAttribute('aria-selected')==='true';
+  if(isActive && (now-lastTap<450 || window.scrollY>60)){
+   window.scrollTo({top:0,behavior:'smooth'});
+  }
+  lastTap=now;
+ });
+});
+
 }
 </script>
 </body>
