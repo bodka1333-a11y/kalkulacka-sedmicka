@@ -489,6 +489,7 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c);};
 let TODAY=ymd(new Date());let DAY=TODAY;
 const weekDays=(base)=>{const t=pd(base||TODAY),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));return Array.from({length:7},(_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return ymd(d);});};
+const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(v,d=0)=>isFinite(v)?v.toLocaleString('cs-CZ',{maximumFractionDigits:d,minimumFractionDigits:d}):'–';
 const r5=v=>Math.round(v/5)*5;
@@ -635,8 +636,8 @@ function day(){
  const over=k>R.k;
  $('dBars').innerHTML=bars([['Kalorie',k,'kcal',R.k,over?'var(--warn)':'',fmt(k)+' / '+fmt(R.k)],['Bílkoviny',p,'g',R.p,p>=R.p?'var(--ok)':'',fmt(p)+' / '+fmt(R.p)+' g'],['Tuky',tt,'g',R.f,tt>R.f?'var(--warn)':'',fmt(tt)+' / '+fmt(R.f)+' g'],['Přidaný cukr',cc,'g',S.sugLim||50,cc>(S.sugLim||50)?'var(--warn)':'',fmt(cc)+' / max '+(S.sugLim||50)+' g']]);
  const cnt=f=>L.filter(e=>e.n===f.n&&(f.per||e.u===f.u)).reduce((a,e)=>a+M(e),0);
- const q=($('foodFilter')?.value||'').trim().toLowerCase();
- const af=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!(S.hidden||[]).includes(f.n)&&(!q||f.n.toLowerCase().includes(q)));
+ const q=norm($('foodFilter')?.value);
+ const af=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!(S.hidden||[]).includes(f.n)&&(!q||norm(f.n).includes(q)));
  const getCat=n=>{
   const x=n.toLowerCase();
   if(/bar|čokolád|cukrov|džem|fidork|lupínk|spekulatius|sušenk|mortadel/.test(x))return 3;
@@ -989,8 +990,8 @@ function renderHiddenFoods(){
  updateHiddenCount();
  const box=$('hiddenFoodsList');
  if(!box)return;
- const q=($('hiddenFoodFilter')?.value||'').trim().toLowerCase();
- const names=[...new Set(allFoods().map(f=>f.n))].filter(n=>!q||n.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b,'cs'));
+ const q=norm($('hiddenFoodFilter')?.value);
+ const names=[...new Set(allFoods().map(f=>f.n))].filter(n=>!q||norm(n).includes(q)).sort((a,b)=>a.localeCompare(b,'cs'));
  box.innerHTML=names.map(n=>{
   const vis=!(S.hidden||[]).includes(n);
   return `<button type="button" data-hname="${esc(n)}" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--fill);border:0;border-radius:12px;cursor:pointer;gap:10px;min-height:46px;width:100%;text-align:left"><span style="font-size:15px;font-weight:500;color:var(--ink);${vis?'':'opacity:.45;text-decoration:line-through'}">${esc(n)}</span><span class="ios-sw${vis?' on':''}"></span></button>`;
