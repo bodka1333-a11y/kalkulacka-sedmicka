@@ -234,7 +234,7 @@ select{appearance:auto}
    <div class="row" style="align-items:end"><label>Kroky z hodinek<input type="number" id="gSt" inputmode="numeric" placeholder="např. 10000"></label><label>Spálené kcal z hodinek<input type="number" id="gKc" inputmode="numeric" placeholder="např. 2200"></label></div>
    <div id="gRes" class="mt"></div>
   </div>
-  <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between"><span class="mute small">Rychlé sady (1 ťuknutí)</span><button type="button" class="ibtn" id="sugarInfoBtn" aria-label="Info o cukru">i</button></div><div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div><div class="combos" id="combos"></div>
+  <div style="margin-top:12px;display:flex;align-items:center;gap:8px"><input type="search" id="foodFilter" placeholder="Hledat jídlo (např. tvaroh, vejce)..." style="min-height:40px;padding:8px 12px"><button type="button" class="ibtn" id="sugarInfoBtn" aria-label="Info o cukru" style="flex:none">i</button></div><div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div>
   <div class="last mt" id="dLast"></div>
   <div class="foods" id="foods"></div>
   <button type="button" class="acc-btn" id="toggleLog" aria-expanded="false"><span id="dLbl">Dnes zapsáno (0)</span><span class="chev">▾</span></button>
@@ -1410,6 +1410,37 @@ window._bkPaste=async()=>{
   alert('Chyba při vkládání zálohy: '+err.message);
  }
 };
+
+
+const getFoodFreq=()=>{
+ const freq={};
+ const days=Object.keys(S.log||{}).sort().slice(-21);
+ days.forEach(d=>{
+  (S.log[d]||[]).forEach(e=>{
+   const key=e.n+'|'+(e.u||'');
+   freq[key]=(freq[key]||0)+(e.m||1);
+   freq[e.n]=(freq[e.n]||0)+(e.m||1);
+  });
+ });
+ return freq;
+};
+
+const origAllFoods=allFoods;
+allFoods=function(){
+ const q=($('foodFilter')?.value||'').trim().toLowerCase();
+ const freq=getFoodFreq();
+ let list=origAllFoods();
+ if(q){
+  list=list.filter(f=>f.n.toLowerCase().includes(q)||(f.u||'').toLowerCase().includes(q));
+ }
+ return list.sort((a,b)=>{
+  const fa=freq[a.n+'|'+a.u]||freq[a.n]||0;
+  const fb=freq[b.n+'|'+b.u]||freq[b.n]||0;
+  if(fb!==fa)return fb-fa;
+  return a.n.localeCompare(b.n,'cs');
+ });
+};
+if($('foodFilter'))$('foodFilter').addEventListener('input',()=>day());
 
 }
 </script>
