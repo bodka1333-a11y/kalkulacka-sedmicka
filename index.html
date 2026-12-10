@@ -524,7 +524,7 @@ const PLAN=[
  ['2027-08-10','Poslední 2 týdny','Odpočinek','Jen kratší výšlapy do 15 km, hodně spánku. Nohy si odpočinou a budou čerstvé.'],
  ['2027-08-27','27. 8. 2027','Start v Třinci','100,5 km do Frenštátu. Váha dole, nohy připravené.']];
 
-let S={mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[]};
+let S={mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[],hidden:[]};
 let FRESH=true;try{const x=JSON.parse(localStorage.getItem('b7calc')||'null');if(x){S=Object.assign(S,x);FRESH=!x.t;}}catch(e){}
 for(const id of ['age','h','w','tw','bf','ga','gr'])if(S[id]!=null)$(id).value=S[id];
 SW.forEach(s=>{if(S.sw[s.k]==null)S.sw[s.k]=s.n;});
@@ -865,7 +865,7 @@ const VIEWS=['cil','vaha','jidlo','prehled','nakup','priprava','nastaveni'];
 function route(){if(location.hash==='#spanek'){location.hash='#jidlo';return;}const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'cil';
  VIEWS.forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',String(a.getAttribute('href')==='#'+v)));
- if(v==='vaha')requestAnimationFrame(draw);}
+ if(v==='vaha')requestAnimationFrame(draw);if(v==='nastaveni')renderHiddenFoods();}
 addEventListener('hashchange',route);
 const rollover=()=>{const t=ymd(new Date());if(t===TODAY)return;const was=DAY===TODAY,sw=SDAY===TODAY;TODAY=t;if(was)DAY=t;if(sw)SDAY=t;$('wd').value=t;sleep();calc();};
 addEventListener('visibilitychange',()=>{if(!document.hidden)rollover();});addEventListener('focus',rollover);setInterval(rollover,60000);
@@ -877,14 +877,14 @@ function refresh(){if(!S.start)S.start={d:TODAY,w:num('w')||91};SW.forEach(x=>{i
  shop();sleep();prods();calc();cmp();}
 shop();sleep();prods();calc();cmp();route();
 BOOT=false;window._bkD=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([localStorage.getItem("b7calc")||"{}"]));a.download="zaloha-sedmicka.json";a.click()};window._bkL=f=>{let r=new FileReader();r.onload=()=>{localStorage.setItem("b7calc",r.result);location.reload()};r.readAsText(f)};
-const DEF=()=>({mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[]});
+const DEF=()=>({mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[],hidden:[]});
 function merge(a,b){/* a = novější základ, b = starší: doplní dny a vážení, které v a chybí */
  const o=Object.assign(DEF(),a);o.log=Object.assign({},b.log||{},a.log||{});
  for(const d in (b.log||{}))if(!(a.log&&a.log[d]&&a.log[d].length)&&b.log[d]&&b.log[d].length)o.log[d]=b.log[d];
  const wd=new Set((o.wts||[]).map(e=>e.d));(b.wts||[]).forEach(e=>{if(!wd.has(e.d))o.wts.push(e);});
  o.sleep=Object.assign({},b.sleep||{},a.sleep||{});
  if(!(a.prod&&a.prod.length))o.prod=b.prod||[];/* novější verze rozhoduje o produktech, aby se smazané nevracely */
- if(!o.start)o.start=a.start||b.start||null;o.sw=Object.assign({},b.sw||{},a.sw||{});o.gar=Object.assign({},b.gar||{},a.gar||{});o.shopX=a.shopX&&a.shopX.length?a.shopX:(b.shopX||[]);return o;}
+ if(!o.start)o.start=a.start||b.start||null;o.sw=Object.assign({},b.sw||{},a.sw||{});o.gar=Object.assign({},b.gar||{},a.gar||{});o.shopX=a.shopX&&a.shopX.length?a.shopX:(b.shopX||[]);o.hidden=Array.isArray(a.hidden)?a.hidden:(b.hidden||[]);return o;}
 (async()=>{try{if(!(window.claude&&claude.use))return;
  const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!us)return;
  const id=await us.id();if(!id)return;
@@ -973,13 +973,40 @@ function showSetSub(sub){
  $('setSubDisplay').classList.toggle('hide',sub!=='display');
  $('setSubCombos').classList.toggle('hide',sub!=='combos');
 }
+function renderHiddenFoods(){
+ const box=$('hiddenFoodsList');
+ if(!box)return;
+ const names=[...new Set(allFoods().map(f=>f.n))].sort((a,b)=>a.localeCompare(b,'cs'));
+ box.innerHTML=names.map((n,i)=>{
+  const vis=!(S.hidden||[]).includes(n);
+  return `<label style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--fill);border-radius:12px;cursor:pointer;gap:10px;min-height:44px"><span style="font-size:15px;color:var(--ink);${vis?'':'opacity:.45;text-decoration:line-through'}">${esc(n)}</span><input type="checkbox" data-hname="${esc(n)}" ${vis?'checked':''} style="width:22px;height:22px;min-height:0;accent-color:var(--acc);flex:none"></label>`;
+ }).join('');
+}
+if($('hiddenFoodsList'))$('hiddenFoodsList').addEventListener('change',e=>{
+ const inp=e.target.closest('input[data-hname]');
+ if(!inp)return;
+ const name=inp.dataset.hname;
+ S.hidden=S.hidden||[];
+ const idx=S.hidden.indexOf(name);
+ if(inp.checked){if(idx>-1)S.hidden.splice(idx,1);}
+ else{if(idx===-1)S.hidden.push(name);}
+ save();
+ renderHiddenFoods();
+ day();
+});
+
 $('openSet').addEventListener('click',()=>{
- if(location.hash!=='#nastaveni')PREV_HASH=location.hash||'#jidlo';
+ if(location.hash==='#nastaveni'){
+  location.hash=PREV_HASH==='#nastaveni'?'#jidlo':PREV_HASH;
+  return;
+ }
+ PREV_HASH=location.hash||'#jidlo';
  $('rngSc').value=S.sc||'3';
  $('rngNh').value=S.nh||'3';
  $('setSugLim').value=S.sugLim||50;
  $('segTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(S.theme||'auto'))));
  renderCombos();
+ renderHiddenFoods();
  showSetSub('main');
  location.hash='#nastaveni';
  scrollTo({top:0});
@@ -1446,35 +1473,7 @@ window._bkPaste=async()=>{
 
 
 
-window.toggleHiddenFood=(name)=>{
- S.hidden=S.hidden||[];
- const idx=S.hidden.indexOf(name);
- if(idx>-1)S.hidden.splice(idx,1);
- else S.hidden.push(name);
- if(typeof save==='function')save();
- renderHiddenFoods();
- if(typeof day==='function')day();
-};
-window.renderHiddenFoods=()=>{
- const box=$('hiddenFoodsList');
- if(!box)return;
- const names=[...new Set(allFoods().map(f=>f.n))].sort((a,b)=>a.localeCompare(b,'cs'));
- box.innerHTML=names.map(n=>{
-  const vis=!(S.hidden||[]).includes(n);
-  return `<label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--card2,#1c1c1e);border-radius:10px;cursor:pointer;gap:10px"><span style="font-size:14px;${vis?'':'opacity:.45;text-decoration:line-through'}">${esc(n)}</span><input type="checkbox" ${vis?'checked':''} onchange="toggleHiddenFood('${n.replace(/'/g,"\'")}')" style="width:20px;height:20px;accent-color:var(--blue,#0a84ff);flex:none"></label>`;
- }).join('');
-};
-
 }
-
-document.addEventListener('click', e => {
- const btn = e.target.closest('button');
- if (!btn) return;
- if (btn.id === 'setBtn' || btn.id === 'gearBtn' || btn.getAttribute('aria-label')?.toLowerCase().includes('nastaven')) {
-  setTimeout(() => { if (window.renderHiddenFoods) window.renderHiddenFoods(); }, 30);
- }
-});
-
 </script>
 </body>
 </html>
