@@ -399,6 +399,7 @@ select{appearance:auto}
 <div class="card" style="margin-top:12px">
  <div style="font-weight:700;margin-bottom:4px">Viditelnost potravin na kartě Dnes</div>
  <div class="mute small" style="margin-bottom:10px">Odškrtni položky, které už nejíš. Zmizí z výběru, ale historie i zálohy zůstanou.</div>
+ <input type="search" id="hiddenFoodFilter" oninput="renderHiddenFoods()" placeholder="Hledat potravinu..." style="min-height:40px;padding:8px 12px;margin-bottom:10px;border:1px solid var(--line)">
  <div id="hiddenFoodsList" style="display:grid;gap:6px;max-height:280px;overflow-y:auto;padding-right:4px"></div>
 </div>
 
@@ -632,9 +633,9 @@ function day(){
  const af=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!(S.hidden||[]).includes(f.n)&&(!q||f.n.toLowerCase().includes(q)));
  const getCat=n=>{
   const x=n.toLowerCase();
-  if(/bar|čokolád|cukrov|džem|fidork|loupák|lupínk|spekulatius|sušenk|mortadel/.test(x))return 3;
+  if(/bar|čokolád|cukrov|džem|fidork|lupínk|spekulatius|sušenk|mortadel/.test(x))return 3;
+  if(/loupák|chléb|chleba|kaiser|rohlík|vločk|vláknin|palačink|toust/.test(x))return 1;
   if(/vejce|tvaroh|tvarůžk|kefír|skyr|sýr|protein|jogurt/.test(x))return 0;
-  if(/chléb|chleba|kaiser|rohlík|vločk|vláknin|palačink|toust/.test(x))return 1;
   if(/rajčat|jablk|banán|hrozn|cola|gemerk|rajec|vod/.test(x))return 2;
   return 3;
  };
@@ -865,7 +866,7 @@ const VIEWS=['cil','vaha','jidlo','prehled','nakup','priprava','nastaveni'];
 function route(){if(location.hash==='#spanek'){location.hash='#jidlo';return;}const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'cil';
  VIEWS.forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',String(a.getAttribute('href')==='#'+v)));
- if(v==='vaha')requestAnimationFrame(draw);if(v==='nastaveni')renderHiddenFoods();}
+ if(v==='vaha')requestAnimationFrame(draw);if(v==='nastaveni')if($('hiddenFoodFilter'))$('hiddenFoodFilter').value='';renderHiddenFoods();}
 addEventListener('hashchange',route);
 const rollover=()=>{const t=ymd(new Date());if(t===TODAY)return;const was=DAY===TODAY,sw=SDAY===TODAY;TODAY=t;if(was)DAY=t;if(sw)SDAY=t;$('wd').value=t;sleep();calc();};
 addEventListener('visibilitychange',()=>{if(!document.hidden)rollover();});addEventListener('focus',rollover);setInterval(rollover,60000);
@@ -969,6 +970,7 @@ if($('sugarInfoBtn'))$('sugarInfoBtn').addEventListener('click',()=>$('sugarInfo
 let PREV_HASH='#jidlo',SET_SUB='main';
 function showSetSub(sub){
  SET_SUB=sub;
+ $('backFromSet').style.visibility=sub==='main'?'hidden':'visible';
  $('setMain').classList.toggle('hide',sub!=='main');
  $('setSubDisplay').classList.toggle('hide',sub!=='display');
  $('setSubCombos').classList.toggle('hide',sub!=='combos');
@@ -976,7 +978,8 @@ function showSetSub(sub){
 function renderHiddenFoods(){
  const box=$('hiddenFoodsList');
  if(!box)return;
- const names=[...new Set(allFoods().map(f=>f.n))].sort((a,b)=>a.localeCompare(b,'cs'));
+ const q=($('hiddenFoodFilter')?.value||'').trim().toLowerCase();
+ const names=[...new Set(allFoods().map(f=>f.n))].filter(n=>!q||n.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b,'cs'));
  box.innerHTML=names.map((n,i)=>{
   const vis=!(S.hidden||[]).includes(n);
   return `<label style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--fill);border-radius:12px;cursor:pointer;gap:10px;min-height:44px"><span style="font-size:15px;color:var(--ink);${vis?'':'opacity:.45;text-decoration:line-through'}">${esc(n)}</span><input type="checkbox" data-hname="${esc(n)}" ${vis?'checked':''} style="width:22px;height:22px;min-height:0;accent-color:var(--acc);flex:none"></label>`;
@@ -991,7 +994,7 @@ if($('hiddenFoodsList'))$('hiddenFoodsList').addEventListener('change',e=>{
  if(inp.checked){if(idx>-1)S.hidden.splice(idx,1);}
  else{if(idx===-1)S.hidden.push(name);}
  save();
- renderHiddenFoods();
+ if($('hiddenFoodFilter'))$('hiddenFoodFilter').value='';renderHiddenFoods();
  day();
 });
 
@@ -1006,7 +1009,7 @@ $('openSet').addEventListener('click',()=>{
  $('setSugLim').value=S.sugLim||50;
  $('segTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(S.theme||'auto'))));
  renderCombos();
- renderHiddenFoods();
+ if($('hiddenFoodFilter'))$('hiddenFoodFilter').value='';renderHiddenFoods();
  showSetSub('main');
  location.hash='#nastaveni';
  scrollTo({top:0});
