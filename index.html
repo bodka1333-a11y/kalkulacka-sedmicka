@@ -624,7 +624,7 @@ function day(){
  $('dBars').innerHTML=bars([['Kalorie',k,'kcal',R.k,over?'var(--warn)':'',fmt(k)+' / '+fmt(R.k)],['Bílkoviny',p,'g',R.p,p>=R.p?'var(--ok)':'',fmt(p)+' / '+fmt(R.p)+' g'],['Tuky',tt,'g',R.f,tt>R.f?'var(--warn)':'',fmt(tt)+' / '+fmt(R.f)+' g'],['Přidaný cukr',cc,'g',S.sugLim||50,cc>(S.sugLim||50)?'var(--warn)':'',fmt(cc)+' / max '+(S.sugLim||50)+' g']]);
  const cnt=f=>L.filter(e=>e.n===f.n&&(f.per||e.u===f.u)).reduce((a,e)=>a+M(e),0);
  const q=($('foodFilter')?.value||'').trim().toLowerCase();
- const af=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!q||f.n.toLowerCase().includes(q));
+ const af=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!(S.hidden||[]).includes(f.n)&&(!q||f.n.toLowerCase().includes(q)));
  const getCat=n=>{
   const x=n.toLowerCase();
   if(/bar|čokolád|cukrov|džem|fidork|loupák|lupínk|spekulatius|sušenk|mortadel/.test(x))return 3;
@@ -1439,6 +1439,26 @@ window._bkPaste=async()=>{
 
 
 
+
+
+window.toggleHiddenFood=(name)=>{
+ S.hidden=S.hidden||[];
+ const idx=S.hidden.indexOf(name);
+ if(idx>-1)S.hidden.splice(idx,1);
+ else S.hidden.push(name);
+ if(typeof save==='function')save();
+ renderHiddenFoods();
+ if(typeof day==='function')day();
+};
+window.renderHiddenFoods=()=>{
+ const box=$('hiddenFoodsList');
+ if(!box)return;
+ const names=[...new Set(allFoods().map(f=>f.n))].sort((a,b)=>a.localeCompare(b,'cs'));
+ box.innerHTML=names.map(n=>{
+  const vis=!(S.hidden||[]).includes(n);
+  return `<label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--card2,#1c1c1e);border-radius:10px;cursor:pointer;gap:10px"><span style="font-size:14px;${vis?'':'opacity:.45;text-decoration:line-through'}">${esc(n)}</span><input type="checkbox" ${vis?'checked':''} onchange="toggleHiddenFood('${n.replace(/'/g,"\'")}')" style="width:20px;height:20px;accent-color:var(--blue,#0a84ff);flex:none"></label>`;
+ }).join('');
+};
 
 }
 </script>
