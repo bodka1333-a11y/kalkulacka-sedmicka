@@ -260,13 +260,11 @@ select{appearance:auto}
  </div>
  <div class="card mt"><h2>Záloha a obnova dat</h2>
   <div class="mute small">Ulož si všechna zadaná jídla, kroky, spánek i vážení do souboru nebo je obnov ze zálohy.</div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
-   <button type="button" class="btn" onclick="_bkCopy()">Zkopírovat data</button>
-   <button type="button" class="ghost" onclick="_bkPaste()">Vložit ze schránky</button>
-  </div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
-   <button type="button" class="ghost" style="font-size:calc(14px * var(--sc))!important;min-height:40px" onclick="_bkD()">Stáhnout soubor</button>
-   <label class="ghost" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0;font-size:calc(14px * var(--sc))!important;min-height:40px">Nahrát ze souboru<input type="file" accept=".json,application/json,text/plain,*/*" class="hide" onchange="_bkL(this.files[0]);this.value=''"></label>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px">
+   <button type="button" class="btn" style="width:100%;padding:10px 8px" onclick="_bkCopy()">Zkopírovat data</button>
+   <button type="button" class="ghost" style="width:100%;padding:10px 8px" onclick="_bkPaste()">Vložit ze schránky</button>
+   <button type="button" class="ghost" style="width:100%;padding:10px 8px;font-size:calc(14px * var(--sc))!important" onclick="_bkD()">Stáhnout soubor</button>
+   <label class="ghost" style="width:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0;padding:10px 8px;font-size:calc(14px * var(--sc))!important;text-align:center">Nahrát ze souboru<input type="file" accept=".json,application/json,text/plain,*/*" class="hide" onchange="_bkL(this.files[0]);this.value=''"></label>
   </div>
   <div class="note hide" id="bkMsg"></div>
  </div>
@@ -411,7 +409,7 @@ select{appearance:auto}
 
   <div class="ios-grp-lbl">Plán hubnutí</div>
   <div class="ios-grp">
-   <button type="button" class="ios-item" id="wStartSet" style="color:var(--bad);justify-content:center;font-weight:600">Začít plán hubnutí znovu od dneška</button>
+   <button type="button" class="ios-item" id="wStartSet" style="width:100%;color:var(--bad);justify-content:center;text-align:center;font-weight:600">Začít plán hubnutí znovu od dneška</button>
   </div>
  </div>
 
