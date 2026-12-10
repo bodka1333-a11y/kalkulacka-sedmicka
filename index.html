@@ -234,7 +234,7 @@ select{appearance:auto}
    <div class="row" style="align-items:end"><label>Kroky z hodinek<input type="number" id="gSt" inputmode="numeric" placeholder="např. 10000"></label><label>Spálené kcal z hodinek<input type="number" id="gKc" inputmode="numeric" placeholder="např. 2200"></label></div>
    <div id="gRes" class="mt"></div>
   </div>
-  <div style="margin-top:12px;display:flex;align-items:center;gap:8px"><input type="search" id="foodFilter" placeholder="Hledat jídlo (např. tvaroh, vejce)..." style="min-height:40px;padding:8px 12px"><button type="button" class="ibtn" id="sugarInfoBtn" aria-label="Info o cukru" style="flex:none">i</button></div><div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div>
+  <div style="margin-top:12px;display:flex;align-items:center;gap:8px"><input type="search" id="foodFilter" oninput="day()" placeholder="Hledat jídlo (např. tvaroh, vejce)..." style="min-height:44px;padding:10px 14px;border:1px solid var(--line)"><button type="button" class="ibtn" id="sugarInfoBtn" aria-label="Info o cukru" style="flex:none">i</button></div><div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div>
   <div class="last mt" id="dLast"></div>
   <div class="foods" id="foods"></div>
   <button type="button" class="acc-btn" id="toggleLog" aria-expanded="false"><span id="dLbl">Dnes zapsáno (0)</span><span class="chev">▾</span></button>
@@ -608,8 +608,27 @@ function swaps(){let k=0,s=0;
  $('sK').textContent=fmt(k);$('sS').textContent=fmt(s);$('sKg').textContent=k?'To je zhruba '+fmt(k*4.33/7700,1)+' kg tuku za měsíc navíc, bez hladovění.':'';}
 $('sws').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sw[b.dataset.k]=Math.max(0,Math.min(21,S.sw[b.dataset.k]+Number(b.dataset.d)));swaps();save();});
 
-const allFoods=()=>FOODS.map(f=>{const[t,c]=ex(f[0],f[1]);return f[4]?{n:f[0],u:f[1],k:f[2],p:f[3],t,c,per:1,sz:f[4]}:{n:f[0],u:f[1],k:f[2],p:f[3],t,c};}).concat(S.custom.map(c=>({n:c.n,u:'vlastní',k:c.k,p:c.p,mine:1})),
- S.prod.map((p,i)=>({n:p.n,u:p.un?'vyber počet':'vyber porci',k:p.k,p:p.p,mine:1,pi:i,per:1}))).sort((a,b)=>a.n.localeCompare(b.n,'cs')||a.k-b.k);
+const allFoods=()=>{
+ const freq={};
+ Object.keys(S.log||{}).sort().slice(-30).forEach(d=>{
+  (S.log[d]||[]).forEach(e=>{
+   freq[e.n]=(freq[e.n]||0)+(e.m||1);
+   freq[e.n+'|'+(e.u||'')]= (freq[e.n+'|'+(e.u||'')]+(e.m||1)) || (e.m||1);
+  });
+ });
+ const q=($('foodFilter')?.value||'').trim().toLowerCase();
+ let list=FOODS.map(f=>{const[t,c]=ex(f[0],f[1]);return f[4]?{n:f[0],u:f[1],k:f[2],p:f[3],t,c,per:1,sz:f[4]}:{n:f[0],u:f[1],k:f[2],p:f[3],t,c};}).concat(
+  S.custom.map(c=>({n:c.n,u:'vlastní',k:c.k,p:c.p,mine:1})),
+  S.prod.map((p,i)=>({n:p.n,u:p.un?'vyber počet':'vyber porci',k:p.k,p:p.p,mine:1,pi:i,per:1}))
+ );
+ if(q)list=list.filter(f=>f.n.toLowerCase().includes(q));
+ return list.sort((a,b)=>{
+  const fa=freq[a.n+'|'+a.u]||freq[a.n]||0;
+  const fb=freq[b.n+'|'+b.u]||freq[b.n]||0;
+  if(fb!==fa)return fb-fa;
+  return a.n.localeCompare(b.n,'cs')||a.k-b.k;
+ });
+};
 const dLabel=d=>pd(d).toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric'});
 function day(){
  $('dTitle').textContent=DAY===TODAY?'Jídlo dnes':'Jídlo '+dLabel(DAY);$('dLbl').textContent=DAY===TODAY?'Dnes zapsáno':'Zapsáno '+dLabel(DAY);$('dNext').disabled=DAY>=TODAY;
@@ -1412,35 +1431,7 @@ window._bkPaste=async()=>{
 };
 
 
-const getFoodFreq=()=>{
- const freq={};
- const days=Object.keys(S.log||{}).sort().slice(-21);
- days.forEach(d=>{
-  (S.log[d]||[]).forEach(e=>{
-   const key=e.n+'|'+(e.u||'');
-   freq[key]=(freq[key]||0)+(e.m||1);
-   freq[e.n]=(freq[e.n]||0)+(e.m||1);
-  });
- });
- return freq;
-};
 
-const origAllFoods=allFoods;
-allFoods=function(){
- const q=($('foodFilter')?.value||'').trim().toLowerCase();
- const freq=getFoodFreq();
- let list=origAllFoods();
- if(q){
-  list=list.filter(f=>f.n.toLowerCase().includes(q)||(f.u||'').toLowerCase().includes(q));
- }
- return list.sort((a,b)=>{
-  const fa=freq[a.n+'|'+a.u]||freq[a.n]||0;
-  const fb=freq[b.n+'|'+b.u]||freq[b.n]||0;
-  if(fb!==fa)return fb-fa;
-  return a.n.localeCompare(b.n,'cs');
- });
-};
-if($('foodFilter'))$('foodFilter').addEventListener('input',()=>day());
 
 }
 </script>
