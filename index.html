@@ -609,25 +609,10 @@ function swaps(){let k=0,s=0;
 $('sws').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sw[b.dataset.k]=Math.max(0,Math.min(21,S.sw[b.dataset.k]+Number(b.dataset.d)));swaps();save();});
 
 const allFoods=()=>{
- const freq={};
- Object.keys(S.log||{}).sort().slice(-30).forEach(d=>{
-  (S.log[d]||[]).forEach(e=>{
-   freq[e.n]=(freq[e.n]||0)+(e.m||1);
-   freq[e.n+'|'+(e.u||'')]= (freq[e.n+'|'+(e.u||'')]+(e.m||1)) || (e.m||1);
-  });
- });
- const q=($('foodFilter')?.value||'').trim().toLowerCase();
- let list=FOODS.map(f=>{const[t,c]=ex(f[0],f[1]);return f[4]?{n:f[0],u:f[1],k:f[2],p:f[3],t,c,per:1,sz:f[4]}:{n:f[0],u:f[1],k:f[2],p:f[3],t,c};}).concat(
+ return FOODS.map(f=>{const[t,c]=ex(f[0],f[1]);return f[4]?{n:f[0],u:f[1],k:f[2],p:f[3],t,c,per:1,sz:f[4]}:{n:f[0],u:f[1],k:f[2],p:f[3],t,c};}).concat(
   S.custom.map(c=>({n:c.n,u:'vlastní',k:c.k,p:c.p,mine:1})),
   S.prod.map((p,i)=>({n:p.n,u:p.un?'vyber počet':'vyber porci',k:p.k,p:p.p,mine:1,pi:i,per:1}))
- );
- if(q)list=list.filter(f=>f.n.toLowerCase().includes(q));
- return list.sort((a,b)=>{
-  const fa=freq[a.n+'|'+a.u]||freq[a.n]||0;
-  const fb=freq[b.n+'|'+b.u]||freq[b.n]||0;
-  if(fb!==fa)return fb-fa;
-  return a.n.localeCompare(b.n,'cs')||a.k-b.k;
- });
+ ).sort((a,b)=>a.n.localeCompare(b.n,'cs')||a.k-b.k);
 };
 const dLabel=d=>pd(d).toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric'});
 function day(){
@@ -638,7 +623,29 @@ function day(){
  const over=k>R.k;
  $('dBars').innerHTML=bars([['Kalorie',k,'kcal',R.k,over?'var(--warn)':'',fmt(k)+' / '+fmt(R.k)],['Bílkoviny',p,'g',R.p,p>=R.p?'var(--ok)':'',fmt(p)+' / '+fmt(R.p)+' g'],['Tuky',tt,'g',R.f,tt>R.f?'var(--warn)':'',fmt(tt)+' / '+fmt(R.f)+' g'],['Přidaný cukr',cc,'g',S.sugLim||50,cc>(S.sugLim||50)?'var(--warn)':'',fmt(cc)+' / max '+(S.sugLim||50)+' g']]);
  const cnt=f=>L.filter(e=>e.n===f.n&&(f.per||e.u===f.u)).reduce((a,e)=>a+M(e),0);
- $('foods').innerHTML=allFoods().map((f,i)=>{const c=cnt(f);return `<button class="food${c?' on':''}" data-i="${i}"><span>${esc(f.n)}</span><small>${f.per?esc(f.u)+' · '+fmt(f.k)+' kcal/100 g':esc(f.u)+' · '+fmt(f.k)+' kcal · '+fmt(f.p)+' g'}</small>${c?`<span class="cnt">${mf(c)}×</span>`:''}</button>`;}).join('');
+ const q=($('foodFilter')?.value||'').trim().toLowerCase();
+ const af=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!q||f.n.toLowerCase().includes(q));
+ const getCat=n=>{
+  const x=n.toLowerCase();
+  if(/bar|čokolád|cukrov|džem|fidork|loupák|lupínk|spekulatius|sušenk|mortadel/.test(x))return 3;
+  if(/vejce|tvaroh|tvarůžk|kefír|skyr|sýr|protein|jogurt/.test(x))return 0;
+  if(/chléb|chleba|kaiser|rohlík|vločk|vláknin|palačink|toust/.test(x))return 1;
+  if(/rajčat|jablk|banán|hrozn|cola|gemerk|rajec|vod/.test(x))return 2;
+  return 3;
+ };
+ const catNames=['Bílkoviny a mléčné','Pečivo a přílohy','Zelenina, ovoce a pití','Sladké a ostatní'];
+ const renderBtn=f=>{const c=cnt(f);return `<button class="food${c?' on':''}" data-i="${f._i}"><span>${esc(f.n)}</span><small>${f.per?esc(f.u)+' · '+fmt(f.k)+' kcal/100 g':esc(f.u)+' · '+fmt(f.k)+' kcal · '+fmt(f.p)+' g'}</small>${c?`<span class="cnt">${mf(c)}×</span>`:''}</button>`;};
+ if(q){
+  $('foods').style.display='grid';
+  $('foods').innerHTML=af.length?af.map(renderBtn).join(''):'<div class="mute small" style="grid-column:1/-1">Nic nenalezeno.</div>';
+ }else{
+  $('foods').style.display='block';
+  $('foods').innerHTML=catNames.map((cn,ci)=>{
+   const items=af.filter(f=>getCat(f.n)===ci);
+   if(!items.length)return '';
+   return `<div class="mute small" style="font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin:${ci?'16px':'4px'} 0 8px">${cn}</div><div class="foods" style="margin-top:0">${items.map(renderBtn).join('')}</div>`;
+  }).join('');
+ }
  const le=L[L.length-1],li=L.length-1;
  $('dLast').innerHTML=le?`<span class="t"><span class="mute small">Naposledy přidáno</span><b>${esc(le.n)} · ${mf(M(le))}×</b><span class="mute small">${fmt(le.k*M(le))} kcal · ${fmt(le.p*M(le),1)} g bílkovin</span></span><span class="step"><button class="x" data-q="${li}" data-d="-0.5" aria-label="Ubrat půlku">−</button><button class="x" data-q="${li}" data-d="0.5" aria-label="Přidat půlku">+</button></span><button class="x" data-r="${li}" aria-label="Odebrat">×</button>`:'<span class="t mute small">Ťukni na jídlo. Snědl jsi jen půlku nebo víc? Tady to hned upravíš tlačítky − a + po polovinách.</span>';
  
