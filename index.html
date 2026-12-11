@@ -5,71 +5,207 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kalkulačka na Sedmičku</title>
 <meta name="claude:search" content="Osobní kalkulačka kalorií a přípravy na dálkový pochod. Zapisuje se v ní jídlo, kroky a spálené kalorie z hodinek, spánek a vážení, denní cíl se zvedá podle nachozených kroků. Vypadá jako aplikace Zdraví v iPhonu se spodní lištou záložek. Počítadlo kalorií, deník jídla, plán hubnutí.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sedmička">
+<link rel="apple-touch-icon" href="icon.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=2">
+<link rel="icon" type="image/png" href="icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: klidný, přímý, jako aplikace Zdraví v iPhonu
    IDEA: iOS aplikace – seskupené karty, segmentové přepínače, spodní lišta záložek
-   PICTURE: velký denní cíl, graf váhy s plánem a skutečností, tlačítka jídla
-   COLOUR and TYPE: systémová šedá #f2f2f7 / černá, iOS modrá; systémové písmo SF, záloha Inter
-   LAYOUT: velký titulek, karty pod sebou, spodní tab bar */
-:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--fill:light-dark(#eeeef0,#2c2c2e);--ink:light-dark(#000,#fff);--mute:light-dark(#6e6e73,#98989d);--line:light-dark(#e5e5ea,#38383a);--acc:light-dark(#007aff,#0a84ff);--accInk:#fff;--soft:light-dark(#e8f1ff,#0b2540);--ok:light-dark(#248a3d,#30d158);--warn:light-dark(#c93400,#ff9f0a);--bad:light-dark(#d70015,#ff453a)}
+   COLOUR and TYPE: systémová šedá #f2f2f7 / černá, iOS modrá; systémové písmo SF, záloha Inter */
+
+/* ---------- Základ a proměnné ---------- */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--fill:light-dark(#eeeef0,#2c2c2e);--ink:light-dark(#000,#fff);--mute:light-dark(#6e6e73,#98989d);--line:light-dark(#e5e5ea,#38383a);--acc:light-dark(#007aff,#0a84ff);--accInk:#fff;--soft:light-dark(#e8f1ff,#0b2540);--ok:light-dark(#248a3d,#30d158);--warn:light-dark(#c93400,#ff9f0a);--bad:light-dark(#d70015,#ff453a);
+ --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;--sc:1;--nav-h:52px;--nav-ico:24px;--nav-txt:11px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Velikost textu (Nastavení → Velikost textu) */
+:root[data-sc="1"]{--sc:.85}:root[data-sc="2"]{--sc:.92}:root[data-sc="3"]{--sc:1}:root[data-sc="4"]{--sc:1.1}:root[data-sc="5"]{--sc:1.2}:root[data-sc="6"]{--sc:1.3}:root[data-sc="7"]{--sc:1.4}
+/* Výška spodní lišty */
+:root[data-nh="1"]{--nav-h:44px;--nav-ico:20px;--nav-txt:10px}:root[data-nh="2"]{--nav-h:50px;--nav-ico:23px;--nav-txt:11px}:root[data-nh="3"]{--nav-h:58px;--nav-ico:26px;--nav-txt:11px}:root[data-nh="4"]{--nav-h:66px;--nav-ico:29px;--nav-txt:12px}:root[data-nh="5"]{--nav-h:74px;--nav-ico:32px;--nav-txt:13px}:root[data-nh="6"]{--nav-h:82px;--nav-ico:35px;--nav-txt:14px}:root[data-nh="7"]{--nav-h:90px;--nav-ico:38px;--nav-txt:15px}
+
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(17px * var(--sc))/1.45 var(--font);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,.num{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-h2{font-size:24px;margin-bottom:12px;text-wrap:balance}h3{font-size:19px;margin:0 0 6px}
-.wrap{max-width:1080px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) max(4vw,16px) calc(110px + env(safe-area-inset-bottom))}
+h2{font-size:calc(24px * var(--sc));margin-bottom:12px;text-wrap:balance}
+h3{font-size:calc(19px * var(--sc));margin:0 0 6px}
+.wrap{max-width:1080px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) max(4vw,16px) calc(var(--nav-h) + 56px + env(safe-area-inset-bottom))}
 .card{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px light-dark(rgba(0,0,0,.05),transparent)}
-.mute{color:var(--mute)}.small{font-size:13px}.hide{display:none!important}.mt{margin-top:16px}
-input,select{font:500 17px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;color:var(--ink);background:var(--fill);border:0;border-radius:12px;padding:11px 14px;min-height:46px;width:100%;-webkit-appearance:none}
-button{font:600 15px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;cursor:pointer;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.mute{color:var(--mute)}.small{font-size:calc(13px * var(--sc))}.hide{display:none!important}.mt{margin-top:16px}
+input,select{font:500 calc(16px * var(--sc)) var(--font);color:var(--ink);background:var(--fill);border:0;border-radius:12px;padding:11px 14px;min-height:46px;width:100%;-webkit-appearance:none}
+select{appearance:auto}
+button{font:600 15px var(--font);cursor:pointer;color:var(--ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+/* jednotná velikost písma všech ovládacích prvků podle nastavení */
+input,select,button{font-size:calc(16px * var(--sc))!important}
 input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .btn{min-height:46px;padding:8px 20px;border-radius:14px;border:0;background:var(--acc);color:var(--accInk);font-weight:600}
 .ghost{min-height:46px;padding:8px 16px;border-radius:14px;border:0;background:var(--fill);color:var(--acc)}
+.ghost.sm{min-height:36px;padding:4px 12px;white-space:nowrap}
+.file-btn{display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0;font-weight:600}
+.note{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>label{flex:1 1 140px}.row>label.grow2{flex:2 1 200px}
+.inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+.lbl-top{margin-bottom:4px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--fill)}
+.seg button{flex:1 1 0;min-height:40px;padding:6px 4px;background:transparent;border:0;border-radius:9px;font-weight:500;transition:background .2s}
+.seg button[aria-pressed=true]{background:light-dark(#fff,#636366);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:.5px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:13px;color:var(--mute);font-weight:500}td.me{font-weight:600;color:var(--acc)}
+.list{list-style:none;margin:12px 0 0;padding:0}.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:.5px solid var(--line)}
+.x{width:36px;height:36px;border-radius:50%;border:0;background:var(--fill);color:var(--mute);flex:none}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill);color:var(--acc);font-weight:500}
+.step span{min-width:2.2em;text-align:center;font-weight:600;font-size:18px;font-variant-numeric:tabular-nums}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.h200{min-height:200px;margin-top:6px}.fig.h160{min-height:160px;margin-top:6px}.fig.h220{min-height:220px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--fill);border-radius:16px;padding:12px 14px}.stat .num{font-size:calc(24px * var(--sc))}
+@media(max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}}
+.pnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.pnav b{font-size:16px;text-align:center;flex:1}
+.pbtn{width:40px;height:40px;border-radius:50%;border:0;background:var(--fill);color:var(--acc);line-height:1}.pbtn:disabled{opacity:.3}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-:root{--sc:1;--nav-h:52px;--nav-ico:24px;--nav-txt:11px}
-:root[data-sc="1"]{--sc:0.85}:root[data-sc="2"]{--sc:0.92}:root[data-sc="3"]{--sc:1}:root[data-sc="4"]{--sc:1.10}:root[data-sc="5"]{--sc:1.20}:root[data-sc="6"]{--sc:1.30}:root[data-sc="7"]{--sc:1.40}
-:root[data-nh="1"]{--nav-h:44px;--nav-ico:20px;--nav-txt:10px}:root[data-nh="2"]{--nav-h:50px;--nav-ico:23px;--nav-txt:11px}:root[data-nh="3"]{--nav-h:58px;--nav-ico:26px;--nav-txt:11px}:root[data-nh="4"]{--nav-h:66px;--nav-ico:29px;--nav-txt:12px}:root[data-nh="5"]{--nav-h:74px;--nav-ico:32px;--nav-txt:13px}:root[data-nh="6"]{--nav-h:82px;--nav-ico:35px;--nav-txt:14px}:root[data-nh="7"]{--nav-h:90px;--nav-ico:38px;--nav-txt:15px}
-body{font-size:calc(17px * var(--sc))!important}
-h2{font-size:calc(24px * var(--sc))!important}
-h3{font-size:calc(19px * var(--sc))!important}
-.small{font-size:calc(13px * var(--sc))!important}
-.big{font-size:calc(clamp(54px,15vw,82px) * var(--sc))!important}
-.stat .num{font-size:calc(24px * var(--sc))!important}
-.bal{font-size:calc(26px * var(--sc))!important}
-.mrow b{font-size:calc(16px * var(--sc))!important}
-input,select,button{font-size:calc(16px * var(--sc))!important}
-nav a{min-height:var(--nav-h)!important;font-size:var(--nav-txt)!important;justify-content:center}
-nav svg{width:var(--nav-ico)!important;height:var(--nav-ico)!important}
-.wrap{padding-bottom:calc(var(--nav-h) + 56px + env(safe-area-inset-bottom))}
+/* ---------- Záhlaví a spodní lišta ---------- */
 .top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.top-bar h1{font-size:calc(clamp(22px,6vw,28px) * var(--sc))!important}
+.top-bar h1{font-size:calc(clamp(22px,6vw,28px) * var(--sc))}
 .gear{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--acc);display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.08);flex:none}
-.ibtn{width:28px;height:28px;border-radius:50%;border:0;background:var(--fill);color:var(--acc);font:700 14px/1 serif;display:inline-grid;place-items:center;vertical-align:middle;margin-left:6px}
-.combos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.combo{min-height:44px;padding:8px 14px;border-radius:14px;border:1.5px solid var(--acc);background:var(--soft);color:var(--ink);font-weight:600;text-align:left;display:grid;gap:1px}
-.combo small{font-weight:500;color:var(--mute);font-size:calc(12px * var(--sc))!important}
-.combo:active{transform:scale(.96)}
-#dList li{gap:10px;padding:10px 0}
-#dList li .x[data-r]{margin-left:10px;background:light-dark(#ffe5e5,#3a1518);color:var(--bad)}
-.undo{bottom:-120px!important;transform:translateX(-50%)!important;transition:bottom .25s ease!important}
-.undo.on{bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom))!important}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:light-dark(rgba(249,249,249,.86),rgba(22,22,24,.86));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
+nav a{flex:1 1 0;max-width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;min-height:var(--nav-h);text-decoration:none;color:var(--mute);font-size:var(--nav-txt);font-weight:500;touch-action:manipulation}
+nav svg{width:var(--nav-ico);height:var(--nav-ico);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current=true]{color:var(--acc)}
 
-/* iOS Nastaveni - ciste seskupene radky */
-.ios-back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--acc);font-weight:600;padding:6px 0;min-height:40px}
+/* ---------- Cíl ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:calc(clamp(54px,15vw,82px) * var(--sc));color:var(--ink);letter-spacing:-.04em}
+.unit{font-size:19px;color:var(--mute);font-weight:500}
+.macros{display:grid;gap:10px;margin-top:14px}
+.mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center}
+.mrow b{text-align:right;font-size:calc(16px * var(--sc));font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;border-radius:5px;background:var(--fill);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .4s}
+.lim-note{margin-top:-4px;color:var(--acc)}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:.5px solid var(--line)}
+.sw .t{font-weight:600}.sw .d{font-size:13px;color:var(--mute)}
+.tot{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;align-items:baseline}.tot .num{font-size:40px;color:var(--ok)}
+.fineprint{margin:10px 0 0}
+
+/* ---------- Váha ---------- */
+.wl-val{font-size:22px;margin-left:auto}
+
+/* ---------- Dnes ---------- */
+.dnav{display:flex;align-items:center;gap:8px;margin-bottom:12px}.dnav .x{width:44px;height:44px;color:var(--acc)}.dnav .x:disabled{opacity:.3}
+.dnav-mid{flex:1 1 auto;text-align:center}.dnav-mid h2{margin:0}
+.anchor-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:var(--fill);margin-bottom:12px;font-size:calc(14px * var(--sc))}
+.anchor-btn{border:0;border-radius:10px;padding:7px 14px;background:var(--acc);color:#fff;font-weight:600;min-height:36px;white-space:nowrap}
+.gbox{padding:14px;border-radius:16px;background:var(--fill)}.gbox input{background:var(--card)}
+.bal{font-size:calc(26px * var(--sc))}
+.search-row{margin-top:12px;display:flex;align-items:center;gap:8px}
+.search-row input{min-height:44px;padding:10px 14px;border:1px solid var(--line)}
+.new-food{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:0;background:var(--soft);color:var(--acc);white-space:nowrap;font-size:calc(14px * var(--sc))!important}
+.ibtn{width:28px;height:28px;border-radius:50%;border:0;background:var(--fill);color:var(--acc);font-weight:700;font-family:serif;line-height:1;display:inline-grid;place-items:center;flex:none}
+.last{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:var(--soft)}.last .t{flex:1 1 auto;font-size:15px}.last .t.small{font-size:calc(13px * var(--sc))}.last .t b{display:block}
+#foods{margin-top:12px}
+.cat-h{font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin:16px 0 8px}.cat-h:first-child{margin-top:4px}
+.foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.food{position:relative;min-height:68px;padding:10px 12px;border-radius:16px;border:0;background:var(--fill);text-align:left;display:grid;gap:2px;transition:transform .12s}
+.food:active{transform:scale(.96)}
+.food small{font-weight:500;color:var(--mute);font-size:13px}
+.food.on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
+.food .cnt{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--acc);color:var(--accInk);font:700 13px/26px var(--font);text-align:center}
+.empty{grid-column:1/-1}
+.acc-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;border:0;background:var(--fill);color:var(--ink);font-weight:700;margin-top:16px;text-align:left}
+.acc-btn .chev{font-size:18px;color:var(--acc);transition:transform .2s}
+.acc-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+#dList{margin-top:6px}
+#dList li{gap:8px;padding:10px 0}
+#dList li .step,#dList li>.x{flex:0 0 auto}
+#dList li .x[data-r]{margin-left:10px;background:light-dark(#ffe5e5,#3a1518);color:var(--bad)}
+#dList .step span{min-width:2.4em}
+.li-main{flex:1 1 0;min-width:0;overflow-wrap:break-word}
+.bk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.bk-grid>*{width:100%;padding:10px 8px;text-align:center;font-size:calc(14px * var(--sc))!important}
+
+/* ---------- Spodní panely (sheet) a lišta Zpět ---------- */
+.sheet{position:fixed;inset:0;z-index:30;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sbox{width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;padding:12px 20px calc(28px + env(safe-area-inset-bottom))}
+.sbox::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.sheet-head h2{margin:0}
+.sheet-acts{display:grid;gap:8px;margin-top:14px}
+.sh-res{font-size:28px}.sl-dur{font-size:22px}.qf-res{font-size:20px}
+.opt{font-weight:400;opacity:.8}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{min-height:42px;padding:8px 16px;border-radius:999px;border:0;background:var(--fill)}
+.chips button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+.undo{position:fixed;left:50%;bottom:-120px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.25);transition:bottom .25s ease}
+.undo.on{bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom))}
+.undo button{min-height:44px;padding:8px 14px;border-radius:10px;border:0;background:var(--acc);color:var(--accInk)}
+
+/* ---------- Přehled ---------- */
+.dsum{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin-top:12px;font-size:15px}.dsum b{text-align:right}
+#hStats{grid-template-columns:repeat(2,minmax(0,1fr))}#hStats .stat{padding:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}.cal>span{text-align:center;font-size:12px;color:var(--mute)}
+.cal button{position:relative;aspect-ratio:1;border:0;border-radius:10px;font-size:13px;font-weight:600;color:#fff;background:var(--line);padding:0}
+.cal button.e{color:var(--mute)}.cal button:disabled{opacity:.3}.cal button.sel{outline:2px solid var(--acc);outline-offset:2px}
+.cal i{position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#fff}
+.cchips{display:flex;flex-wrap:wrap;gap:8px}
+.cchips button{border:0;border-radius:999px;padding:8px 12px;font-weight:600;background:var(--fill);color:var(--ink);display:flex;align-items:center;gap:6px;min-height:40px}
+.cchips button i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.cchips button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
+.cchips button[aria-pressed="false"]{opacity:.45}
+.list li.hli{padding:0}
+.hrow{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border:0;background:none;padding:6px 0;text-align:left;font-weight:500}.hrow b{font-variant-numeric:tabular-nums}
+
+/* ---------- Nákup a produkty ---------- */
+.shop label{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:16px;min-height:44px;padding:4px 0;border-bottom:.5px solid var(--line)}
+.shop input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}
+.shop .de{color:var(--mute);font-size:13px;margin-left:auto;text-align:right}
+.shop .x{margin-left:auto}
+.shop input:checked~span{text-decoration:line-through;color:var(--mute)}
+.menu td{white-space:normal}
+.ptab{table-layout:fixed}.ptab col.n{width:3.8em}
+.ptab td.pn{overflow-wrap:break-word}.ptab td.top{vertical-align:top}
+.p-acts{display:flex;gap:8px;margin-top:6px}
+
+/* ---------- Příprava ---------- */
+.tl{list-style:none;margin:0 0 0 8px;padding:0;border-left:3px solid var(--line)}
+.tl li{position:relative;padding:0 0 18px 20px}
+.tl li::before{content:"";position:absolute;left:-9px;top:5px;width:15px;height:15px;border-radius:50%;background:var(--card);border:3px solid var(--acc)}
+.tl li.now{background:var(--soft);border-radius:12px;padding:10px 12px 12px 20px;margin-bottom:12px}
+.tl .when{font-weight:700;font-size:18px;letter-spacing:-.01em}
+.tl .tag{font-size:12px;font-weight:600;color:var(--acc);margin-left:6px}
+
+/* ---------- Nastavení (iOS) ---------- */
+.set-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.set-head h2{margin:0}.set-head .sp{width:54px}
+.ios-back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--acc);font-weight:600;padding:6px 0;min-height:40px}.ios-back span{font-size:26px;line-height:1}
 .ios-grp{background:var(--card);border-radius:16px;overflow:hidden;margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .ios-grp-lbl{font-size:calc(13px * var(--sc));color:var(--mute);text-transform:uppercase;letter-spacing:.03em;margin:18px 0 -8px 14px}
 .ios-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:transparent;border:0;border-bottom:.5px solid var(--line);text-align:left;color:var(--ink);min-height:50px}
 .ios-item:last-child{border-bottom:0}
 .ios-item:active{background:var(--fill)}
+.ios-item.col{flex-direction:column;align-items:stretch;gap:8px}
+.ios-item.danger{color:var(--bad);justify-content:center;text-align:center;font-weight:600}
+.ios-lbl{display:flex;align-items:center;gap:12px}
+.ios-end{display:flex;align-items:center;gap:6px}
 .ios-ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none;font-size:15px}
+.ic-blue{background:#007aff}.ic-indigo{background:#5856d6}.ic-green{background:#34c759}.ic-orange{background:#ff9500}.ic-gray{background:#8e8e93}
+.ios-num{width:84px;text-align:right;min-height:38px;padding:6px 10px}
+.ios-chev{color:var(--mute);font-size:20px;font-weight:400;line-height:1;transition:transform .2s}
 .ios-sw{position:relative;width:50px;height:30px;border-radius:15px;background:var(--line);transition:background .2s;flex:none;display:inline-block}
 .ios-sw::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .2s}
 .ios-sw.on{background:var(--ok)}
 .ios-sw.on::after{transform:translateX(20px)}
-.ios-chev{color:var(--mute);font-size:20px;font-weight:400;line-height:1}
+.hf-card{margin-top:10px;padding:14px}
+.hf-card input{min-height:40px;padding:8px 12px;margin-bottom:10px;border:1px solid var(--line)}
+.hf-list{display:grid;gap:6px;max-height:300px;overflow-y:auto;padding-right:2px}
+.hf-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:10px 12px;background:var(--fill);border:0;border-radius:12px;text-align:left}
+.hf-item>span:first-child{font-size:15px;font-weight:500;color:var(--ink)}
+.hf-item.off>span:first-child{opacity:.45;text-decoration:line-through}
 .ios-slider-box{background:var(--card);border-radius:16px;padding:16px;margin-top:12px}
 .ios-slider-row{display:flex;align-items:center;gap:14px}
 .ios-slider-wrap{position:relative;flex:1;height:32px;display:flex;align-items:center}
@@ -78,100 +214,55 @@ nav svg{width:var(--nav-ico)!important;height:var(--nav-ico)!important}
 .ios-range{position:relative;z-index:2;width:100%;margin:0;padding:0;min-height:0;background:transparent;-webkit-appearance:none;appearance:none}
 .ios-range::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
 .ios-range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.08);margin-top:-11px;cursor:pointer}
+.a-sm{font-size:14px;font-weight:600}.a-lg{font-size:24px;font-weight:700}
 .preview-card{background:var(--fill);border-radius:14px;padding:14px;margin-bottom:14px}
-
-
-.anchor-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:var(--fill);margin-bottom:12px;font-size:calc(14px * var(--sc))}
-.anchor-btn{border:0;border-radius:10px;padding:7px 14px;background:var(--acc);color:#fff;font-weight:600;font-size:calc(14px * var(--sc));min-height:36px;white-space:nowrap}
-.dual-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.dcard{background:var(--fill);border-radius:16px;padding:12px 14px}
-.dcard .lbl{font-size:calc(11px * var(--sc));color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
-.dcard .val{font-size:calc(21px * var(--sc));font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
-.dcard .sub{font-size:calc(12px * var(--sc));color:var(--mute);margin-top:2px}
-.nap-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.nap-chip{background:var(--soft);color:var(--acc);border-radius:999px;padding:4px 10px;font-size:calc(12px * var(--sc));font-weight:600;display:inline-flex;align-items:center;gap:6px}
-.acc-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;border:0;background:var(--fill);color:var(--ink);font-weight:700;font-size:calc(16px * var(--sc));margin-top:16px;text-align:left}
-.acc-btn .chev{font-size:18px;color:var(--acc);transition:transform .2s}
-.acc-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
-
-button, #nav a{touch-action:manipulation}
+.prev-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}.prev-row b{font-size:calc(24px * var(--sc))}
 </style>
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sedmička"><link rel="apple-touch-icon" href="icon.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=2"><link rel="icon" type="image/png" href="icon.png?v=2"></head>
+</head>
 <body>
 <div class="wrap">
 
-<style>
-.top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.mark{flex:none;width:48px;height:48px;border-radius:12px;background:linear-gradient(160deg,#3a9bff,#0057d9);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,87,217,.3)}
-h1{font-size:clamp(28px,7vw,34px)}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:light-dark(rgba(249,249,249,.86),rgba(22,22,24,.86));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
-nav a{flex:1 1 0;max-width:96px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;min-height:48px;text-decoration:none;color:var(--mute);font-size:11px;font-weight:500}
-nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav a[aria-current=true]{color:var(--acc)}
-</style>
-<header class="top-bar"><div><h1>Sedmička</h1><div class="mute small">Palubní deník · cíl 82,5 kg</div></div><button type="button" class="gear" id="openSet" aria-label="Nastavení"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+<header class="top-bar">
+ <div><h1>Sedmička</h1><div class="mute small">Palubní deník · cíl 82,5 kg</div></div>
+ <button type="button" class="gear" id="openSet" aria-label="Nastavení"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</header>
+
 <nav id="nav">
-<a href="#cil"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Cíl</a>
-<a href="#jidlo"><svg viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-2 2-2 2-4M14 8c0-2 2-2 2-4"/></svg>Dnes</a>
-<a href="#prehled"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Přehled</a>
-<a href="#vaha"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>Váha</a>
-<a href="#nakup"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Nákup</a>
-<a href="#priprava"><svg viewBox="0 0 24 24"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg>Příprava</a>
+ <a href="#cil"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Cíl</a>
+ <a href="#jidlo"><svg viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-2 2-2 2-4M14 8c0-2 2-2 2-4"/></svg>Dnes</a>
+ <a href="#prehled"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Přehled</a>
+ <a href="#vaha"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>Váha</a>
+ <a href="#nakup"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Nákup</a>
+ <a href="#priprava"><svg viewBox="0 0 24 24"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg>Příprava</a>
 </nav>
 
-<style>
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
-@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
-.big{font-size:clamp(64px,17vw,96px);color:var(--ink);letter-spacing:-.04em}
-.unit{font-size:19px;color:var(--mute);font-weight:500}
-.macros{display:grid;gap:10px;margin-top:14px}
-.mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center}
-.bar{height:10px;border-radius:5px;background:var(--fill);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .4s}
-.mrow b{text-align:right;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.note{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14px}
-.inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-.full{grid-column:1/-1}
-.seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--fill)}
-.seg button{flex:1 1 0;min-height:40px;padding:6px 4px;background:transparent;border:0;border-radius:9px;font-size:14px;font-weight:500;transition:background .2s}
-.seg button[aria-pressed=true]{background:light-dark(#fff,#636366);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
-table{width:100%;border-collapse:collapse}
-th,td{padding:10px 8px;border-bottom:.5px solid var(--line);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left;white-space:normal}
-th{font-size:13px;color:var(--mute);font-weight:500}td.me{font-weight:600;color:var(--acc)}
-.sw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:.5px solid var(--line)}
-.sw .t{font-weight:600}.sw .d{font-size:13px;color:var(--mute)}
-.step{display:flex;align-items:center;gap:6px}
-.step button{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill);color:var(--acc);font:500 24px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
-.step span{min-width:2.2em;text-align:center;font-weight:600;font-size:18px;font-variant-numeric:tabular-nums}
-.tot{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;align-items:baseline}.tot .num{font-size:40px;color:var(--ok)}
-</style>
+<!-- ================= CÍL ================= -->
 <section class="view" id="v-cil">
  <div class="hero">
   <div class="card">
-    <div class="mute">Tvůj denní cíl</div>
-    <div><span class="num big" id="rK">–</span> <span class="unit">kcal</span></div>
-    <div class="mute small" id="rSub"></div>
-    <div class="macros" id="rM"></div>
-    <div class="note hide" id="rW"></div>
+   <div class="mute">Tvůj denní cíl</div>
+   <div><span class="num big" id="rK">–</span> <span class="unit">kcal</span></div>
+   <div class="mute small" id="rSub"></div>
+   <div class="macros" id="rM"></div>
+   <div class="note hide" id="rW"></div>
   </div>
   <div class="card"><div class="inp">
-    <label>Věk<input type="number" id="age" inputmode="numeric" value="47"></label>
-    <label>Výška (cm)<input type="number" id="h" inputmode="numeric" value="181"></label>
-    <label>Váha teď (kg)<input type="text" id="w" inputmode="decimal" step="0.1" value="91"></label>
-    <label>Cílová váha (kg)<input type="text" id="tw" inputmode="decimal" step="0.1" value="82.5"></label>
-    <label class="full">Tělesný tuk % z Garminu (nepovinné)<input type="text" id="bf" inputmode="decimal" step="0.1" value="27.3"></label>
-    <div class="full"><div class="mute small" style="margin-bottom:4px">Jak počítat výdej</div><div class="seg" id="mode"><button data-v="garmin">Z Garminu</button><button data-v="est">Odhadem</button></div></div>
-    <div class="full mute small" id="mHint"></div>
-    <label class="full" id="gBox">Průměr aktivních kalorií z Garminu<input type="number" id="ga" inputmode="numeric" value="401"></label>
-    <label class="full">Průměr klidových kalorií z Garminu (modrá část grafu)<input type="number" id="gr" inputmode="numeric" value="2197"></label>
-    <div class="full hide" id="eBox"><div class="seg" id="act"><button data-v="1.2">Sedím</button><button data-v="1.3">Kamion + chůze</button><button data-v="1.45">Trénuju</button><button data-v="1.6">Hodně</button></div></div>
-    <div class="full"><div class="mute small" style="margin-bottom:4px">Tempo hubnutí za týden</div><div class="seg" id="pace"><button data-v="0.25">0,25 kg</button><button data-v="0.4">0,4 kg</button><button data-v="0.5">0,5 kg</button><button data-v="0.75">0,75 kg</button></div></div>
+   <label>Věk<input type="text" id="age" inputmode="numeric" value="47"></label>
+   <label>Výška (cm)<input type="text" id="h" inputmode="numeric" value="181"></label>
+   <label>Váha teď (kg)<input type="text" id="w" inputmode="decimal" value="91"></label>
+   <label>Cílová váha (kg)<input type="text" id="tw" inputmode="decimal" value="82.5"></label>
+   <label class="full">Tělesný tuk % z Garminu (nepovinné)<input type="text" id="bf" inputmode="decimal" value="27.3"></label>
+   <div class="full"><div class="mute small lbl-top">Jak počítat výdej</div><div class="seg" id="mode"><button type="button" data-v="garmin">Z Garminu</button><button type="button" data-v="est">Odhadem</button></div></div>
+   <div class="full mute small" id="mHint"></div>
+   <label class="full" id="gBox">Průměr aktivních kalorií z Garminu<input type="text" id="ga" inputmode="numeric" value="401"></label>
+   <label class="full">Průměr klidových kalorií z Garminu (modrá část grafu)<input type="text" id="gr" inputmode="numeric" value="2197"></label>
+   <div class="full hide" id="eBox"><div class="seg" id="act"><button type="button" data-v="1.2">Sedím</button><button type="button" data-v="1.3">Kamion + chůze</button><button type="button" data-v="1.45">Trénuju</button><button type="button" data-v="1.6">Hodně</button></div></div>
+   <div class="full"><div class="mute small lbl-top">Tempo hubnutí za týden</div><div class="seg" id="pace"><button type="button" data-v="0.25">0,25 kg</button><button type="button" data-v="0.4">0,4 kg</button><button type="button" data-v="0.5">0,5 kg</button><button type="button" data-v="0.75">0,75 kg</button></div></div>
   </div></div>
  </div>
  <div class="card mt"><h2>Video vs. přesnější výpočet</h2>
   <table><thead><tr><th></th><th>Podle videa</th><th>Pro tebe</th></tr></thead><tbody id="cmp"></tbody></table>
-  <p class="mute small" style="margin:10px 0 0">Video násobí váhu × 26 a nevidí výšku, věk ani pohyb. Tady se bazál počítá podle vzorců Mifflin‑St Jeor a Katch‑McArdle a z Garminu se berou jen aktivní kalorie, protože ty klidové nadsazuje.</p>
+  <p class="mute small fineprint">Video násobí váhu × 26 a nevidí výšku, věk ani pohyb. Tady se bazál počítá podle vzorců Mifflin‑St Jeor a Katch‑McArdle a z Garminu se berou jen aktivní kalorie, protože ty klidové nadsazuje.</p>
  </div>
  <div class="card mt"><h2>Výměny, které nebolí</h2>
   <div class="mute small">Kolikrát za týden výměnu uděláš? Hodnoty jsou z obalů, u tvarohu orientačně.</div>
@@ -179,18 +270,9 @@ th{font-size:13px;color:var(--mute);font-weight:500}td.me{font-weight:600;color:
   <div class="tot"><div><span class="num" id="sK">0</span> <span class="unit">kcal týdně méně</span></div><div><span class="num" id="sS">0</span> <span class="unit">g cukru méně</span></div></div>
   <div class="mute" id="sKg"></div>
  </div>
- 
 </section>
 
-<style>
-.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
-.stat{background:var(--fill);border-radius:16px;padding:12px 14px}.stat .num{font-size:26px}
-@media(max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>label{flex:1 1 140px}
-.list{list-style:none;margin:12px 0 0;padding:0}.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:.5px solid var(--line)}
-.x{width:36px;height:36px;border-radius:50%;border:0;background:var(--fill);color:var(--mute);font-size:18px;flex:none}
-</style>
+<!-- ================= VÁHA ================= -->
 <section class="view" id="v-vaha">
  <div class="card"><h2 id="tTitle">Trasa k cíli</h2>
   <div class="fig"><svg id="chart" role="img" aria-label="Plán váhy a skutečné vážení do Beskydské sedmičky"></svg></div>
@@ -200,116 +282,77 @@ th{font-size:13px;color:var(--mute);font-weight:500}td.me{font-weight:600;color:
  <div class="card mt"><h3>Zapsat vážení</h3>
   <div class="mute small">Stačí jednou za 1–2 týdny, ideálně o víkendu ráno po záchodě, než se napiješ.</div>
   <div class="row mt"><label>Datum<input type="date" id="wd"></label><label>Váha (kg)<input type="text" id="wv" inputmode="decimal" placeholder="např. 90,6"></label></div>
-  <div class="row mt"><label>Tělesný tuk %<input type="text" id="wf" inputmode="decimal" placeholder="např. 27,6"></label><label>Kosterní svaly (kg)<input type="text" id="wm" inputmode="decimal" placeholder="např. 34,9"></label><button class="btn" id="wAdd">Zapsat</button></div>
-  <div class="mute small" style="margin-top:6px">Tuk a svaly jsou nepovinné, opiš je z Garmin váhy. Ukážou, jestli hubneš tuk, a ne svaly.</div>
+  <div class="row mt"><label>Tělesný tuk %<input type="text" id="wf" inputmode="decimal" placeholder="např. 27,6"></label><label>Kosterní svaly (kg)<input type="text" id="wm" inputmode="decimal" placeholder="např. 34,9"></label><button type="button" class="btn" id="wAdd">Zapsat</button></div>
+  <div class="mute small mt">Tuk a svaly jsou nepovinné, opiš je z Garmin váhy. Ukážou, jestli hubneš tuk, a ne svaly.</div>
   <div class="note hide" id="wSum"></div>
   <ul class="list" id="wList"></ul>
-  
  </div>
 </section>
 
-<style>
-.foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:12px}
-.food{min-height:68px;padding:10px 12px;border-radius:16px;border:0;background:var(--fill);text-align:left;display:grid;gap:2px;transition:transform .12s}
-.food:active{transform:scale(.96)}
-.gbox{padding:14px;border-radius:16px;background:var(--fill)}.gbox input{background:var(--card)}.bal{font-size:28px}
-.dnav{display:flex;align-items:center;gap:8px;margin-bottom:12px}.dnav .x{width:44px;height:44px;font-size:24px;color:var(--acc)}.dnav .x:disabled{opacity:.3}
-.sstep{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--fill);border-radius:16px;padding:10px 12px}.sstep .pbtn{width:52px;height:52px;font-size:28px;background:var(--card)}.sstep .sv{text-align:center;flex:1}.sstep .sv b{display:block;font-size:34px;font-variant-numeric:tabular-nums}#dList li{gap:8px}#dList li .step,#dList li>.x{flex:0 0 auto}.pnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.pnav b{font-size:16px;text-align:center;flex:1}.pbtn{width:40px;height:40px;border-radius:50%;border:0;background:var(--fill);color:var(--acc);font-size:22px;line-height:1}.pbtn:disabled{opacity:.3}.dsum{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin-top:12px;font-size:15px}.dsum b{text-align:right}#hStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}#hCal button{position:relative}#hCal i{position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#fff}.cchips{display:flex;flex-wrap:wrap;gap:8px}.cchips button{border:0;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600;background:var(--fill);color:var(--ink);display:flex;align-items:center;gap:6px;min-height:40px}.cchips button i{width:10px;height:10px;border-radius:50%;display:inline-block}.cchips button[aria-pressed="true"]{background:var(--fill);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}.cchips button[aria-pressed="false"]{opacity:.45;box-shadow:none}#hStats .stat{padding:10px}#hStats .num{font-size:18px}
-.hrow{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border:0;background:none;padding:6px 0;text-align:left;font-weight:500}.hrow b{font-variant-numeric:tabular-nums}
-.last{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:var(--soft)}.last .t{flex:1 1 auto;font-size:15px}.last .t b{display:block}.food small{font-weight:500;color:var(--mute);font-size:13px}
-.food.on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
-.food{position:relative}.food .cnt{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--acc);color:var(--accInk);font:700 13px/26px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;text-align:center}
-.undo{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);z-index:20;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .25s}
-.undo.on{transform:translateX(-50%) translateY(0)}
-.sheet{position:fixed;inset:0;z-index:30;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
-.sbox{width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;padding:12px 20px calc(28px + env(safe-area-inset-bottom))}.sbox::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chips button{min-height:42px;padding:8px 16px;border-radius:999px;border:0;background:var(--fill)}
-.chips button[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
-select{appearance:auto}
-.undo button{min-height:44px;padding:8px 14px;border-radius:10px;border:0;background:var(--acc);color:var(--accInk)}
-</style>
+<!-- ================= DNES ================= -->
 <section class="view" id="v-jidlo">
  <div class="card">
-  <div class="dnav"><button type="button" class="x" id="dPrev" aria-label="Předchozí den">‹</button><div style="flex:1 1 auto;text-align:center"><h2 id="dTitle" style="margin:0">Jídlo dnes</h2><div class="mute small" id="dSubAnchor"></div></div><button type="button" class="x" id="dNext" aria-label="Další den">›</button></div>
-  <div class="anchor-bar"><span id="anchorTxt">Spánek 5,5 h · vzhůru od 06:00</span><button type="button" class="anchor-btn" id="openSleepSheet">+ Spánek</button></div>
+  <div class="dnav">
+   <button type="button" class="x" id="dPrev" aria-label="Předchozí den">‹</button>
+   <div class="dnav-mid"><h2 id="dTitle">Jídlo dnes</h2><div class="mute small" id="dSubAnchor"></div></div>
+   <button type="button" class="x" id="dNext" aria-label="Další den">›</button>
+  </div>
+  <div class="anchor-bar"><span id="anchorTxt"></span><button type="button" class="anchor-btn" id="openSleepSheet">+ Spánek</button></div>
   <div class="macros" id="dBars"></div>
   <div class="gbox mt">
-   <div class="row" style="align-items:end"><label>Kroky z hodinek<input type="number" id="gSt" inputmode="numeric" placeholder="např. 10000"></label><label>Spálené kcal z hodinek<input type="number" id="gKc" inputmode="numeric" placeholder="např. 2200"></label></div>
+   <div class="row"><label>Kroky z hodinek<input type="text" id="gSt" inputmode="numeric" placeholder="např. 10000"></label><label>Spálené kcal z hodinek<input type="text" id="gKc" inputmode="numeric" placeholder="např. 2200"></label></div>
    <div id="gRes" class="mt"></div>
   </div>
-  <div style="margin-top:12px;display:flex;align-items:center;gap:8px"><input type="search" id="foodFilter" oninput="day()" placeholder="Hledat jídlo (např. tvaroh, vejce)..." style="min-height:44px;padding:10px 14px;border:1px solid var(--line)"><button type="button" class="ibtn" id="sugarInfoBtn" aria-label="Info o cukru" style="flex:none">i</button></div><div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div>
+  <div class="search-row">
+   <input type="search" id="foodFilter" placeholder="Hledat jídlo…" aria-label="Hledat jídlo, např. tvaroh nebo vejce" autocomplete="off">
+   <button type="button" class="new-food" id="openQuick">+ Nové jídlo</button>
+   <button type="button" class="ibtn" id="sugarInfoBtn" aria-label="Info o cukru" aria-expanded="false">i</button>
+  </div>
+  <div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div>
   <div class="last mt" id="dLast"></div>
-  <div class="foods" id="foods"></div>
+  <div id="foods"></div>
   <button type="button" class="acc-btn" id="toggleLog" aria-expanded="false"><span id="dLbl">Dnes zapsáno (0)</span><span class="chev">▾</span></button>
-  <ul class="list hide" id="dList" style="margin-top:6px"></ul>
-  <div class="sheet hide" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sbox">
-   <h3 id="shT"></h3><div class="mute small" id="shI"></div>
-   <div class="chips" id="shC"></div>
-   <div class="row mt"><label>Nebo přesně gramů<input type="number" id="shG" inputmode="numeric"></label></div>
-   <div class="num mt" style="font-size:28px" id="shR"></div>
-   <div class="row mt"><button class="btn" id="shOk">Přidat</button><button class="ghost" id="shX">Zrušit</button></div>
-  </div></div>
+  <ul class="list hide" id="dList"></ul>
   <p class="mute small">Hodnoty jsou orientační, podle obalů a běžných tabulek. Každý den začíná od nuly, včerejšek zůstane uložený.</p>
- </div>
- <div class="card mt hide"><h2>Spánek</h2>
-  <div class="mute small" style="margin-bottom:8px" id="sQ">Kolik jsi dnes v noci spal? Garmin ti to ukáže ráno.</div>
-  <div class="sstep" id="sleep"><button class="pbtn" data-d="-0.5" aria-label="Ubrat půl hodiny">−</button><div class="sv"><b id="sVal">–</b><span class="mute small">hodin spánku</span></div><button class="pbtn" data-d="0.5" aria-label="Přidat půl hodiny">+</button></div>
-  <div class="light mt"><div class="lamp" id="lamp"></div><div id="sTip" class="mute">Vyber, kolik jsi spal.</div></div>
-  <div class="pnav" style="margin-top:16px"><button class="pbtn" id="swPrev" aria-label="Předchozí týden">‹</button><b id="swLbl">Tento týden</b><button class="pbtn" id="swNext" aria-label="Další týden">›</button></div><div class="dots" id="sDots"></div>
  </div>
  <div class="card mt"><h2>Záloha a obnova dat</h2>
   <div class="mute small">Ulož si všechna zadaná jídla, kroky, spánek i vážení do souboru nebo je obnov ze zálohy.</div>
-  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px">
-   <button type="button" class="btn" style="width:100%;padding:10px 8px" onclick="_bkCopy()">Zkopírovat data</button>
-   <button type="button" class="ghost" style="width:100%;padding:10px 8px" onclick="_bkPaste()">Vložit ze schránky</button>
-   <button type="button" class="ghost" style="width:100%;padding:10px 8px;font-size:calc(14px * var(--sc))!important" onclick="_bkD()">Stáhnout soubor</button>
-   <label class="ghost" style="width:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0;padding:10px 8px;font-size:calc(14px * var(--sc))!important;text-align:center">Nahrát ze souboru<input type="file" accept=".json,application/json,text/plain,*/*" class="hide" onchange="_bkL(this.files[0]);this.value=''"></label>
+  <div class="bk-grid">
+   <button type="button" class="btn" id="bkCopy">Zkopírovat data</button>
+   <button type="button" class="ghost" id="bkPaste">Vložit ze schránky</button>
+   <button type="button" class="ghost" id="bkDown">Stáhnout soubor</button>
+   <label class="ghost file-btn">Nahrát ze souboru<input type="file" id="bkFile" accept=".json,application/json,text/plain,*/*" class="hide"></label>
   </div>
   <div class="note hide" id="bkMsg"></div>
  </div>
 </section>
 
-<style>
-.light{display:flex;gap:14px;align-items:flex-start}
-.lamp{flex:none;width:56px;height:56px;border-radius:50%;background:var(--line);box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
-.dots{display:flex;gap:6px;margin-top:8px}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}.cal>span{text-align:center;font-size:12px;color:var(--mute)}
-.cal button{aspect-ratio:1;border:0;border-radius:10px;font-size:13px;font-weight:600;color:#fff;background:var(--line);padding:0}.cal button.e{color:var(--mute)}.cal button:disabled{opacity:.3}.cal button.sel{outline:2px solid var(--acc);outline-offset:2px}
-#sStats .stat{padding:10px}#sStats .num{font-size:20px}.dots span{display:grid;place-items:center;flex:1 1 0;min-width:0;height:44px;cursor:pointer;border-radius:10px;font-size:12px;color:#fff;font-weight:600}
-</style>
+<!-- ================= PŘEHLED ================= -->
 <section class="view" id="v-prehled">
  <div class="card"><h2>Přehled</h2>
-  <div class="mute small" style="margin-bottom:8px">Vyber období. Platí pro všechno na téhle stránce, šipkami se posouváš do minulosti.</div>
-  <div class="seg" id="hRange"><button data-v="d">1 d</button><button data-v="w">7 dní</button><button data-v="m">4 t</button><button data-v="y">1 r</button></div>
-  <div class="pnav"><button class="pbtn" id="hPrev" aria-label="Předchozí">‹</button><b id="hLbl"></b><button class="pbtn" id="hNext" aria-label="Další">›</button></div>
+  <div class="mute small lbl-top">Vyber období. Platí pro všechno na téhle stránce, šipkami se posouváš do minulosti.</div>
+  <div class="seg" id="hRange"><button type="button" data-v="d">1 d</button><button type="button" data-v="w">7 dní</button><button type="button" data-v="m">4 t</button><button type="button" data-v="y">1 r</button></div>
+  <div class="pnav"><button type="button" class="pbtn" id="hPrev" aria-label="Předchozí">‹</button><b id="hLbl"></b><button type="button" class="pbtn" id="hNext" aria-label="Další">›</button></div>
   <div id="hDay" class="hide"></div>
  </div>
- <div class="card mt" id="pK"><h2>Kalorie a bílkoviny</h2>
+ <div class="card mt" id="cardKcal"><h2>Kalorie a bílkoviny</h2>
   <div id="hCharts">
-  <h3>Kalorie</h3>
-  <div class="fig" style="min-height:200px;margin-top:6px"><svg id="hChart" role="img" aria-label="Kalorie po dnech proti cíli"></svg></div>
-  <div class="mute small">Modrý sloupec je v cíli, oranžový přes cíl, čárkovaná čára je tvůj denní cíl.</div>
-  <h3 class="mt">Bílkoviny</h3>
-  <div class="fig" style="min-height:160px;margin-top:6px"><svg id="hPChart" role="img" aria-label="Bílkoviny po dnech proti cíli"></svg></div>
-  <div class="mute small">Zelený sloupec znamená bílkoviny splněné, čárkovaná čára je cíl. U 1 roku jsou to měsíční průměry.</div></div>
+   <h3>Kalorie</h3>
+   <div class="fig h200"><svg id="hChart" role="img" aria-label="Kalorie po dnech proti cíli"></svg></div>
+   <div class="mute small">Modrý sloupec je v cíli, oranžový přes cíl, čárkovaná čára je tvůj denní cíl.</div>
+   <h3 class="mt">Bílkoviny</h3>
+   <div class="fig h160"><svg id="hPChart" role="img" aria-label="Bílkoviny po dnech proti cíli"></svg></div>
+   <div class="mute small">Zelený sloupec znamená bílkoviny splněné, čárkovaná čára je cíl. U 1 roku jsou to měsíční průměry.</div>
+  </div>
   <div class="stats" id="hStats"></div>
  </div>
- <div class="card mt" id="pS"><h2>Souvislosti</h2>
+ <div class="card mt" id="cardCtx"><h2>Souvislosti</h2>
   <div class="mute small">Každý údaj má svůj řádek, dny jsou ve sloupcích pod sebou. Ťukni na den a zvýrazní se všude, dole uvidíš čísla. Řádky zapneš a vypneš tlačítky.</div>
-  <div class="hide"><div class="seg mt" id="cRange"><button data-v="d">1 d</button><button data-v="w">7 dní</button><button data-v="m">4 t</button><button data-v="y">1 r</button></div><div class="pnav"><button class="pbtn" id="cPrev" aria-label="Předchozí">‹</button><b id="cLbl"></b><button class="pbtn" id="cNext" aria-label="Další">›</button></div></div>
   <div class="cchips mt" id="cSer"></div>
-  <div class="fig" id="cFig" style="min-height:220px;margin-top:12px"><svg id="cChart" role="img" aria-label="Porovnání spánku, jídla, výdeje a kroků"></svg></div>
+  <div class="fig h220"><svg id="cChart" role="img" aria-label="Porovnání spánku, jídla, výdeje a kroků"></svg></div>
   <div class="mute small" id="cInfo">Ťukni na den v grafu.</div>
  </div>
- <div class="card mt hide"><h2>Spánek</h2>
-  <div class="mute small">Posledních 5 týdnů. Ťukni na den a otevře se v Dnes, kde ho doplníš nebo opravíš.</div>
-  <div class="cal mt"><span>po</span><span>út</span><span>st</span><span>čt</span><span>pá</span><span>so</span><span>ne</span></div>
-  <div class="cal" id="sCal"></div>
-  <div class="stats" id="sStats" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div>
- </div>
  <div class="card mt"><h2>Kalendář jídla</h2>
-  
   <div class="mute small">Posledních 5 týdnů. Modrá je den v cíli, oranžová přes cíl, tečka znamená splněné bílkoviny. Ťukni na den a otevře se nahoře.</div>
   <div class="cal mt"><span>po</span><span>út</span><span>st</span><span>čt</span><span>pá</span><span>so</span><span>ne</span></div>
   <div class="cal" id="hCal"></div>
@@ -318,30 +361,34 @@ select{appearance:auto}
  </div>
 </section>
 
-<style>
-.shop label{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:16px;min-height:44px;padding:4px 0;border-bottom:.5px solid var(--line)}
-.shop input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}
-.shop .de{color:var(--mute);font-size:13px;margin-left:auto;text-align:right}
-.shop input:checked~span{text-decoration:line-through;color:var(--mute)}
-.menu td{white-space:normal}
-</style>
+<!-- ================= NÁKUP ================= -->
 <section class="view" id="v-nakup">
  <div class="card"><h2>Nedělní nákup do kamionu</h2>
   <div class="mute small">Na 5 dní (po–pá), bez masa, všechno za studena. Je to přesně 5× ukázkový den níže, zhruba 2 000 kcal a 150 g bílkovin denně. Rajčat a jablek je trochu víc, na křupání mezi jídly.</div>
   <div class="shop mt" id="shop"></div>
-  <div class="row mt"><label>Přidat vlastní položku<input id="shN" placeholder="např. Skyr vanilka 2×"></label><button class="btn" id="shAdd">Přidat</button></div>
-  <div class="row mt"><button class="btn" id="shCopy">Zkopírovat seznam</button><button class="ghost" id="shReset">Odškrtat znovu</button><span class="mute small" id="shMsg"></span></div>
+  <div class="row mt"><label>Přidat vlastní položku<input id="shN" placeholder="např. Skyr vanilka 2×"></label><button type="button" class="btn" id="shAdd">Přidat</button></div>
+  <div class="row mt"><button type="button" class="btn" id="shCopy">Zkopírovat seznam</button><button type="button" class="ghost" id="shReset">Odškrtat znovu</button><span class="mute small" id="shMsg"></span></div>
  </div>
  <div class="card mt"><h2>Moje produkty</h2>
   <div class="mute small">Vyfoť nutriční tabulku na obalu (česky i německy). Hodnoty se přečtou samy, zkontroluješ je a uložíš. Produkt pak máš jako tlačítko i v tabulce níže.</div>
-  <div class="row mt"><label class="btn" style="display:flex;align-items:center;cursor:pointer;flex:0 0 auto" id="phLbl">Vyfotit etiketu<input type="file" id="ph" accept="image/*" capture="environment" class="hide"></label><button class="ghost" id="pManual">Zadat ručně</button><span class="mute small" id="phMsg"></span></div>
+  <div class="row mt"><label class="btn file-btn">Vyfotit etiketu<input type="file" id="ph" accept="image/*" capture="environment" class="hide"></label><button type="button" class="ghost" id="pManual">Zadat ručně</button><span class="mute small" id="phMsg"></span></div>
   <div class="hide mt" id="pForm">
-   <div class="row"><label style="flex:2 1 200px">Název<input id="pN"></label><label>kcal na 100 g<input type="text" id="pK" inputmode="decimal"></label><label>Bílkoviny na 100 g<input type="text" id="pP" inputmode="decimal"></label><label>Tuky na 100 g<input type="text" id="pT" inputmode="decimal"></label><label>Cukry na 100 g<input type="text" id="pS" inputmode="decimal"></label><label>Balení (g)<input type="number" id="pG" inputmode="numeric"></label></div>
-   <div class="row mt"><label>Dělí se na<select id="pU"><option value="">nic, jen balení a gramy</option><option>plátek</option><option>kus</option><option>lžíce</option><option>lžička</option><option>odměrka</option></select></label><label id="pCntL">Kolik jich je v balení<input type="number" id="pCnt" inputmode="numeric" placeholder="např. 10"></label></div>
+   <div class="row">
+    <label class="grow2">Název<input id="pN" autocomplete="off"></label>
+    <label>kcal na 100 g<input type="text" id="pK" inputmode="decimal"></label>
+    <label>Bílkoviny na 100 g<input type="text" id="pP" inputmode="decimal"></label>
+    <label>Tuky na 100 g<input type="text" id="pT" inputmode="decimal"></label>
+    <label>Cukry na 100 g<input type="text" id="pS" inputmode="decimal"></label>
+    <label>Balení (g)<input type="text" id="pG" inputmode="decimal"></label>
+   </div>
+   <div class="row mt">
+    <label>Dělí se na<select id="pU"><option value="">nic, jen balení a gramy</option><option>plátek</option><option>kus</option><option>lžíce</option><option>lžička</option><option>odměrka</option></select></label>
+    <label id="pCntL">Kolik jich je v balení<input type="text" id="pCnt" inputmode="numeric" placeholder="např. 10"></label>
+   </div>
    <div class="mute small mt" id="pCalc"></div>
-   <div class="row mt"><button class="btn" id="pSave">Uložit</button><button class="ghost" id="pSaveEat">Uložit a zapsat dnes</button><button class="ghost" id="pCancel">Zrušit</button></div>
+   <div class="row mt"><button type="button" class="btn" id="pSave">Uložit</button><button type="button" class="ghost" id="pSaveEat">Uložit a zapsat dnes</button><button type="button" class="ghost" id="pCancel">Zrušit</button></div>
   </div>
-  <table class="mt" style="table-layout:fixed"><colgroup><col><col style="width:3.8em"><col style="width:3.8em"></colgroup><thead><tr><th>Produkt</th><th>kcal<br><span class="small">/100 g</span></th><th>bílk.<br><span class="small">/100 g</span></th></tr></thead><tbody id="pTab"></tbody></table>
+  <table class="mt ptab"><colgroup><col><col class="n"><col class="n"></colgroup><thead><tr><th>Produkt</th><th>kcal<br><span class="small">/100 g</span></th><th>bílk.<br><span class="small">/100 g</span></th></tr></thead><tbody id="pTab"></tbody></table>
  </div>
  <div class="card mt"><h3>Ukázkový den v kamionu</h3>
   <table class="menu"><thead><tr><th></th><th>kcal</th><th>bílk.</th></tr></thead><tbody id="menu"></tbody></table>
@@ -349,14 +396,7 @@ select{appearance:auto}
  </div>
 </section>
 
-<style>
-.tl{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);margin-left:8px}
-.tl li{position:relative;padding:0 0 18px 20px}
-.tl li::before{content:"";position:absolute;left:-9px;top:5px;width:15px;height:15px;border-radius:50%;background:var(--card);border:3px solid var(--acc)}
-.tl li.now{background:var(--soft);border-radius:12px;padding:10px 12px 12px 20px;margin-bottom:12px}
-.tl .when{font-weight:700;font-size:18px;letter-spacing:-.01em}
-.tl .tag{font-size:12px;font-weight:600;color:var(--acc);margin-left:6px}
-</style>
+<!-- ================= PŘÍPRAVA ================= -->
 <section class="view" id="v-priprava">
  <div class="card"><h2>Příprava na Sedmičku</h2>
   <div class="mute small" style="margin-bottom:14px">100,5 km a 5 450 m převýšení, start 27. 8. 2027 v Třinci. Většina lidí trasu ujde, takže hlavní trénink je rychlá chůze do kopce, ne běh.</div>
@@ -365,24 +405,23 @@ select{appearance:auto}
  </div>
 </section>
 
-
+<!-- ================= NASTAVENÍ ================= -->
 <section class="view hide" id="v-nastaveni">
- <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-  <button type="button" class="ios-back" id="backFromSet"><span style="font-size:26px;line-height:1">‹</span> Zpět</button>
-  <h2 style="margin:0">Nastavení</h2>
-  <span style="width:54px"></span>
+ <div class="set-head">
+  <button type="button" class="ios-back" id="backFromSet"><span>‹</span> Zpět</button>
+  <h2>Nastavení</h2>
+  <span class="sp"></span>
  </div>
 
- <!-- HLAVNI MENU NASTAVENI -->
  <div id="setMain">
   <div class="ios-grp-lbl">Zobrazení</div>
   <div class="ios-grp">
    <button type="button" class="ios-item" id="goSetDisplay">
-    <span style="display:flex;align-items:center;gap:12px"><span class="ios-ico" style="background:#007aff">AA</span><span>Velikost textu a spodní lišty</span></span>
+    <span class="ios-lbl"><span class="ios-ico ic-blue">AA</span><span>Velikost textu a spodní lišty</span></span>
     <span class="ios-chev">›</span>
    </button>
-   <div class="ios-item" style="flex-direction:column;align-items:stretch;gap:8px">
-    <div style="display:flex;align-items:center;gap:12px"><span class="ios-ico" style="background:#5856d6">◑</span><span>Vzhled obrazovky</span></div>
+   <div class="ios-item col">
+    <span class="ios-lbl"><span class="ios-ico ic-indigo">◑</span><span>Vzhled obrazovky</span></span>
     <div class="seg" id="segTheme"><button type="button" data-v="auto">Podle mobilu</button><button type="button" data-v="light">Světlý</button><button type="button" data-v="dark">Tmavý</button></div>
    </div>
   </div>
@@ -390,115 +429,161 @@ select{appearance:auto}
   <div class="ios-grp-lbl">Jídlo a cíle</div>
   <div class="ios-grp">
    <button type="button" class="ios-item" id="goSetCombos">
-    <span style="display:flex;align-items:center;gap:12px"><span class="ios-ico" style="background:#34c759">⚡</span><span>Rychlé sady jídel (komba)</span></span>
+    <span class="ios-lbl"><span class="ios-ico ic-green">⚡</span><span>Rychlé sady jídel (komba)</span></span>
     <span class="ios-chev">›</span>
    </button>
    <div class="ios-item">
-    <span style="display:flex;align-items:center;gap:12px"><span class="ios-ico" style="background:#ff9500">🍬</span><span>Denní limit cukru (g)</span></span>
-    <input type="number" id="setSugLim" inputmode="numeric" style="width:84px;text-align:right;min-height:38px;padding:6px 10px" value="50">
-   </div>   <button type="button" class="ios-item" id="toggleHiddenBox">
-    <span style="display:flex;align-items:center;gap:12px"><span class="ios-ico" style="background:#8e8e93">👁</span><span>Nabídka potravin</span></span>
-    <span style="display:flex;align-items:center;gap:6px"><span class="mute small" id="hiddenCountLbl">vše zobrazeno</span><span class="ios-chev" id="hiddenChev">›</span></span>
+    <span class="ios-lbl"><span class="ios-ico ic-orange">🍬</span><span>Denní limit cukru (g)</span></span>
+    <input type="text" id="setSugLim" inputmode="numeric" class="ios-num" value="50">
+   </div>
+   <button type="button" class="ios-item" id="toggleHiddenBox" aria-expanded="false">
+    <span class="ios-lbl"><span class="ios-ico ic-gray">👁</span><span>Nabídka potravin</span></span>
+    <span class="ios-end"><span class="mute small" id="hiddenCountLbl">vše zobrazeno</span><span class="ios-chev" id="hiddenChev">›</span></span>
    </button>
   </div>
-  <div class="card hide" id="hiddenFoodsCard" style="margin-top:10px;padding:14px">
+  <div class="card hf-card hide" id="hiddenFoodsCard">
    <div class="mute small" style="margin-bottom:10px">Vypni jídla, která už nejíš – zmizí z nabídky při zapisování, ale v historii a zálohách zůstanou.</div>
-   <input type="search" id="hiddenFoodFilter" oninput="renderHiddenFoods()" placeholder="Hledat potravinu..." style="min-height:40px;padding:8px 12px;margin-bottom:10px;border:1px solid var(--line)">
-   <div id="hiddenFoodsList" style="display:grid;gap:6px;max-height:300px;overflow-y:auto;padding-right:2px"></div>
+   <input type="search" id="hiddenFoodFilter" placeholder="Hledat potravinu..." autocomplete="off">
+   <div class="hf-list" id="hiddenFoodsList"></div>
   </div>
 
   <div class="ios-grp-lbl">Plán hubnutí</div>
   <div class="ios-grp">
-   <button type="button" class="ios-item" id="wStartSet" style="width:100%;color:var(--bad);justify-content:center;text-align:center;font-weight:600">Začít plán hubnutí znovu od dneška</button>
+   <button type="button" class="ios-item danger" id="wStartSet">Začít plán hubnutí znovu od dneška</button>
   </div>
  </div>
 
- <!-- PODSTRANKA: VELIKOST TEXTU A LISTY -->
  <div id="setSubDisplay" class="hide">
   <div class="ios-slider-box">
    <div class="preview-card">
     <div class="mute small">Živý náhled textu a hlavních čísel</div>
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px">
-     <span>Bílkoviny dnes</span>
-     <b class="num" style="font-size:calc(24px * var(--sc))">1 945 kcal</b>
-    </div>
+    <div class="prev-row"><span>Bílkoviny dnes</span><b class="num">1 945 kcal</b></div>
    </div>
-   <div class="mute small" style="margin-bottom:6px">Velikost písma a čísel</div>
+   <div class="mute small lbl-top">Velikost písma a čísel</div>
    <div class="ios-slider-row">
-    <span style="font-size:14px;font-weight:600">A</span>
-    <div class="ios-slider-wrap">
-     <div class="ios-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-     <input type="range" class="ios-range" id="rngSc" min="1" max="7" step="1" value="3">
-    </div>
-    <span style="font-size:24px;font-weight:700">A</span>
+    <span class="a-sm">A</span>
+    <div class="ios-slider-wrap"><div class="ios-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><input type="range" class="ios-range" id="rngSc" min="1" max="7" step="1" value="3" aria-label="Velikost písma"></div>
+    <span class="a-lg">A</span>
    </div>
   </div>
-
   <div class="ios-slider-box">
-   <div class="mute small" style="margin-bottom:6px">Výška spodní lišty (sleduj lištu dole)</div>
+   <div class="mute small lbl-top">Výška spodní lišty (sleduj lištu dole)</div>
    <div class="ios-slider-row">
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="14" width="18" height="6" rx="2"/></svg>
-    <div class="ios-slider-wrap">
-     <div class="ios-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-     <input type="range" class="ios-range" id="rngNh" min="1" max="7" step="1" value="3">
-    </div>
+    <div class="ios-slider-wrap"><div class="ios-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><input type="range" class="ios-range" id="rngNh" min="1" max="7" step="1" value="3" aria-label="Výška spodní lišty"></div>
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="2"/></svg>
    </div>
   </div>
  </div>
 
- <!-- PODSTRANKA: RYCHLE SADY -->
  <div id="setSubCombos" class="hide">
   <div class="card">
    <h3>Tvoje rychlé sady</h3>
-   <div class="mute small">Jedním ťuknutím na kartě Dnes zapíšeš celé jídlo</div>
+   <div class="mute small">Tahák s kaloriemi a bílkovinami tvých oblíbených kombinací jídel</div>
    <ul class="list" id="comboList"></ul>
-   <div class="row mt"><label style="flex:2 1 150px">Název sady<input id="cbN" placeholder="např. Kefír + protein"></label><label>kcal<input type="number" id="cbK" inputmode="numeric"></label><label>Bílk. (g)<input type="number" id="cbP" inputmode="numeric"></label></div>
-   <div class="row mt"><label>Tuky (g)<input type="number" id="cbT" inputmode="numeric" value="0"></label><label>Přid. cukr (g)<input type="number" id="cbC" inputmode="numeric" value="0"></label><button type="button" class="btn" id="cbAdd">Přidat sadu</button></div>
+   <div class="row mt"><label class="grow2">Název sady<input id="cbN" placeholder="např. Kefír + protein"></label><label>kcal<input type="text" id="cbK" inputmode="decimal"></label><label>Bílk. (g)<input type="text" id="cbP" inputmode="decimal"></label></div>
+   <div class="row mt"><label>Tuky (g)<input type="text" id="cbT" inputmode="decimal" value="0"></label><label>Přid. cukr (g)<input type="text" id="cbC" inputmode="decimal" value="0"></label><button type="button" class="btn" id="cbAdd">Přidat sadu</button></div>
   </div>
  </div>
 </section>
 
-<div class="sheet hide" id="slSheet" role="dialog" aria-modal="true"><div class="sbox">
- <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="slSheetTitle">Spánek</h2><button type="button" class="ghost" id="closeSlSheet" style="min-height:38px;padding:4px 14px">Zavřít</button></div>
+<!-- ================= SPODNÍ PANELY ================= -->
+<!-- Porce potraviny -->
+<div class="sheet hide" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sbox">
+ <h3 id="shT"></h3><div class="mute small" id="shI"></div>
+ <div class="chips" id="shC"></div>
+ <div class="row mt"><label>Nebo přesně gramů<input type="text" id="shG" inputmode="decimal"></label></div>
+ <div class="num mt sh-res" id="shR"></div>
+ <div class="row mt"><button type="button" class="btn" id="shOk">Přidat</button><button type="button" class="ghost" id="shX">Zrušit</button></div>
+</div></div>
+
+<!-- Rychlé zadání nové potraviny -->
+<div class="sheet hide" id="qfSheet" role="dialog" aria-modal="true" aria-labelledby="qfT"><div class="sbox">
+ <div class="sheet-head"><h2 id="qfT">Nové jídlo</h2><button type="button" class="ghost sm" id="qfX">Zavřít</button></div>
+ <div class="mute small">Hodnoty na 100 g opiš z obalu. Desetinná čárka i tečka fungují.</div>
+ <div class="inp mt">
+  <label class="full">Název<input id="qfN" autocomplete="off" enterkeyhint="next" placeholder="např. Slunečnicový rohlík"></label>
+  <label>kcal na 100 g<input type="text" id="qfK" inputmode="decimal" enterkeyhint="next" placeholder="např. 320"></label>
+  <label>Bílkoviny na 100 g<input type="text" id="qfP" inputmode="decimal" enterkeyhint="next" placeholder="např. 10,5"></label>
+  <label>Tuky na 100 g <span class="opt">nepovinné</span><input type="text" id="qfF" inputmode="decimal" enterkeyhint="next"></label>
+  <label>Cukry na 100 g <span class="opt">nepovinné</span><input type="text" id="qfS" inputmode="decimal" enterkeyhint="next"></label>
+  <label class="full">Porce nebo kus v gramech <span class="opt">nepovinné, jinak 100 g</span><input type="text" id="qfG" inputmode="decimal" enterkeyhint="done" placeholder="např. 65"></label>
+ </div>
+ <div class="num mt qf-res" id="qfR"></div>
+ <div class="note hide" id="qfMsg" role="alert"></div>
+ <div class="sheet-acts"><button type="button" class="ghost" id="qfOnce">Zapsat jen dnes</button><button type="button" class="btn" id="qfSave">Uložit do seznamu a zapsat</button></div>
+</div></div>
+
+<!-- Spánek -->
+<div class="sheet hide" id="slSheet" role="dialog" aria-modal="true" aria-labelledby="slSheetTitle"><div class="sbox">
+ <div class="sheet-head"><h2 id="slSheetTitle">Spánek</h2><button type="button" class="ghost sm" id="closeSlSheet">Zavřít</button></div>
  <div class="mute small mt">Zadej čas spánku (klidně zpětně). Vyber, jestli šlo o hlavní noc (začátek dne), nebo jen o šlofíka během pauzy.</div>
  <div class="row mt">
   <label>Usnutí (od)<input type="time" id="slFrom" value="22:00"></label>
   <label>Probuzení (do)<input type="time" id="slTo" value="05:30"></label>
  </div>
- <div class="num mt" style="font-size:22px" id="slCalcDur">Délka: 7,5 h</div>
- <div style="display:grid;gap:8px;margin-top:14px">
+ <div class="num mt sl-dur" id="slCalcDur"></div>
+ <div class="sheet-acts">
   <button type="button" class="btn" id="saveMainSleep">Uložit jako start dne (hlavní spánek)</button>
   <button type="button" class="ghost" id="saveNapSleep">Přidat jako šlofík k dnešku</button>
  </div>
  <div class="mt" id="slDayOverview"></div>
 </div></div>
 
-<div class="undo" id="undoBar"><span id="undoTxt">Smazáno</span><button type="button" id="undoBtn">Zpět</button></div>
+<div class="undo" id="undoBar" role="status"><span id="undoTxt">Smazáno</span><button type="button" id="undoBtn">Zpět</button></div>
 
 <p class="mute small">Odhady pro zdravého dospělého, ne lékařská rada. Pod 1 500 kcal kalkulačka nejde. <span id="sync">Ukládá se v tomto telefonu.</span></p>
 </div>
 
 <script>
-{
+(()=>{
+'use strict';
+
+/* =====================================================================
+   POMOCNÉ FUNKCE
+   ===================================================================== */
 const $=id=>document.getElementById(id);
+const KEY='b7calc';
 const B7=new Date(2027,7,27);
+const DAY_MS=864e5;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c);};
-let TODAY=ymd(new Date());let DAY=TODAY;
-const weekDays=(base)=>{const t=pd(base||TODAY),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));return Array.from({length:7},(_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return ymd(d);});};
-const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d);};
+const weekDays=base=>{const t=pd(base||TODAY),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));return Array.from({length:7},(_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return ymd(d);});};
+const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(v,d=0)=>isFinite(v)?v.toLocaleString('cs-CZ',{maximumFractionDigits:d,minimumFractionDigits:d}):'–';
 const r5=v=>Math.round(v/5)*5;
 const mf=m=>({0.5:'½',1:'1',1.5:'1½',2:'2',2.5:'2½',3:'3',3.5:'3½',4:'4'})[m]||fmt(m,1);
-const num=id=>parseFloat(String($(id).value).replace(',','.'));
+const sum=(arr,f)=>arr.reduce((a,x)=>a+f(x),0);
+const MN=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+const DN=['ne','po','út','st','čt','pá','so'];
+const dLabel=d=>pd(d).toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric'});
+const dFullLabel=d=>d===TODAY?'Dnes · '+dLabel(d):d===addDays(TODAY,-1)?'Včera · '+dLabel(d):dLabel(d);
 
+/* Čtení čísla z textu: česká čárka i tečka, mezery, nezlomitelné a neviditelné
+   znaky z klávesnice iOS, typografické minus. „10,5“, „10.5“, „ 1 234,5 g“ → číslo. */
+const toNum=v=>{
+ let s=String(v??'').normalize('NFKC')
+  .replace(/[\s­​-‍⁠﻿]/g,'')
+  .replace(/[−‒-―]/g,'-')
+  .replace(/[٫،]/g,',');
+ const i=Math.max(s.lastIndexOf(','),s.lastIndexOf('.'));
+ if(i>-1)s=s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1).replace(/[.,]/g,'');
+ const m=s.match(/-?\d*\.?\d+/);
+ return m?parseFloat(m[0]):NaN;
+};
+const num=id=>toNum($(id).value);
+
+/* =====================================================================
+   PEVNÁ DATA
+   ===================================================================== */
 const SW=[
  {k:'kef',t:'Ochucený kefír → bílý kefír',d:'450 g: −115 kcal, −32 g cukru',kc:115,su:32,n:4},
  {k:'lup',t:'Celý sáček lupínků → porce 60 g',d:'−698 kcal, −30 g cukru',kc:698,su:30,n:2},
  {k:'tva',t:'Tučný tvaroh → odtučněný tvaroh',d:'250 g: cca −180 kcal, +10 g bílkovin',kc:180,su:0,n:5},
  {k:'col',t:'Cola 0,33 l → Cola Zero',d:'−139 kcal, −35 g cukru',kc:139,su:35,n:4}];
+/* [název, porce, kcal, bílkoviny, (velikosti pro ovoce)] */
 const FOODS=[
  ['Vejce','1 ks',75,6.5],['Tvaroh odtučněný','250 g',170,30],['Tvaroh tučný','250 g',350,24],['Skyr bílý','150 g',95,16],
  ['Kefír jahodový','450 g',275,13],['Kefír vanilkový','450 g',306,13],['Kefír bílý','500 g',195,17],['Tvarůžky','100 g',125,27],
@@ -507,6 +592,7 @@ const FOODS=[
  ['Jablko','vyber velikost',52,0.3,[['malé',130],['střední',180],['velké',230]]],['Banán','vyber velikost',89,1.1,[['malý',100],['střední',120],['velký',150]]],['Hořká čokoláda','20 g',110,2],['Fidorka','30 g',155,2],['Cukroví','1 kousek',70,1],
  ['Cola','0,33 l',139,0],['Cola Zero','0,33 l',1,0],['Veg. mortadela','80 g',94,2],['Sýr','2 plátky',140,10],
  ['Protein Vilgain','odměrka 30 g',115,23],['Křupavý tvaroh','odtučněný tvaroh + hrst lupínků + jablko',360,34]];
+/* tuky a přidaný cukr na porci */
 const EX={'Vejce':[5,0],'Tvaroh odtučněný':[1,0],'Tvaroh tučný':[24,0],'Skyr bílý':[.3,0],'Kefír jahodový':[3.6,29],'Kefír vanilkový':[4,35],'Kefír bílý':[5.5,0],'Tvarůžky':[.6,0],
  'Chleba':[.5,.5],'Kaiserka':[1.5,1],'Rohlík':[2,.5],'Loupák':[8,8],'Ovesné vločky':[2.8,0],'Lupínky|hrst 30 g':[1.8,4],'Lupínky|celý sáček':[15,35],'Rajčata':[.2,0],
  'Jablko':[.2,0],'Banán':[.3,0],'Hořká čokoláda':[8.5,5.5],'Fidorka':[8,15],'Cukroví':[3.5,5],'Cola':[0,35],'Cola Zero':[0,0],'Veg. mortadela':[7.2,1],'Sýr':[7,0],'Protein Vilgain':[1.9,0],'Křupavý tvaroh':[3,4]};
@@ -529,35 +615,95 @@ const PLAN=[
  ['2027-07-15','Konec července','Generálka','50–60 km po části trasy, třeba Lysá hora a Smrk. Vyzkoušej boty, jídlo a pití, které poneseš.'],
  ['2027-08-10','Poslední 2 týdny','Odpočinek','Jen kratší výšlapy do 15 km, hodně spánku. Nohy si odpočinou a budou čerstvé.'],
  ['2027-08-27','27. 8. 2027','Start v Třinci','100,5 km do Frenštátu. Váha dole, nohy připravené.']];
+const DEF_COMBOS=[
+ {n:'Kefír bílý + Protein',u:'sada',k:310,p:40,t:7.4,c:0},
+ {n:'3 vejce + kaiserka',u:'sada',k:375,p:24.5,t:16.5,c:1},
+ {n:'Tvaroh odtučn. + jablko',u:'sada',k:260,p:30.5,t:1.3,c:0},
+ {n:'Tvarůžky + kaiserka',u:'sada',k:275,p:32,t:2.1,c:1}];
+/* Barvy spánku podle délky (pod 4 h … 7 h a víc) */
+const SLEEP_COL={3:'#8e1b2e',4:'var(--bad)',5:'var(--warn)',6:'light-dark(#8a8f00,#d8e05a)',7:'var(--ok)'};
+/* 4 pevné kategorie jídel; porovnává se bez diakritiky */
+const CATS=['Bílkoviny a mléčné','Pečivo a přílohy','Zelenina, ovoce a pití','Sladké a ostatní'];
+const foodCat=n=>{const x=norm(n);
+ if(/bar|cokolad|cukrov|dzem|fidork|lupink|spekulatius|susenk|mortadel/.test(x))return 3;
+ if(/loupak|chleb|kaiser|rohlik|vlock|vlaknin|palacink|toust/.test(x))return 1;
+ if(/vejce|tvaroh|tvaruzk|kefir|skyr|syr|protein|jogurt/.test(x))return 0;
+ if(/rajcat|jablk|banan|hrozn|cola|gemerk|rajec|vod/.test(x))return 2;
+ return 3;};
 
-let S={mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[],hidden:[]};
-let FRESH=true;try{const x=JSON.parse(localStorage.getItem('b7calc')||'null');if(x){S=Object.assign(S,x);FRESH=!x.t;}}catch(e){}
-for(const id of ['age','h','w','tw','bf','ga','gr'])if(S[id]!=null)$(id).value=S[id];
-SW.forEach(s=>{if(S.sw[s.k]==null)S.sw[s.k]=s.n;});
-if(!S.start)S.start={d:TODAY,w:num('w')||91};
-let DOC=null,dT=null,BOOT=true,dirty=false,busy=false;
-const push=async()=>{clearTimeout(dT);if(!DOC||!dirty||busy)return;busy=true;dirty=false;
- try{await DOC.set({json:JSON.stringify(S),t:S.t||Date.now()});}catch(e){dirty=true;}busy=false;if(dirty)dT=setTimeout(push,800);};
-const save=()=>{if(!BOOT){S.t=Date.now();dirty=true;}try{localStorage.setItem('b7calc',JSON.stringify(S));}catch(e){}
- if(DOC&&dirty){clearTimeout(dT);dT=setTimeout(push,300);}};
-addEventListener('visibilitychange',()=>{if(document.hidden)push();});addEventListener('pagehide',()=>push());
-let R={k:1950,p:150,f:65,pace:.4,goal:82.5,w:91};
+/* =====================================================================
+   STAV A UKLÁDÁNÍ (localStorage "b7calc", volitelně cloud)
+   ===================================================================== */
+const DEF=()=>({mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[],hidden:[],anchors:{},naps:{},gar:{}});
+let TODAY=ymd(new Date()),DAY=TODAY;
+let S=DEF(),FRESH=true;
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&typeof x==='object'){S=Object.assign(S,x);FRESH=!x.t;}}catch(e){}
+let R={k:1950,p:150,f:65,pace:.4,goal:82.5,w:91,corr:0};
+let DOC=null,pushT=null,BOOT=true,dirty=false,busy=false;
+let HO=0,H=[],CD=[],CSEL=null,SH=null,LOG_OPEN=false,PREV_HASH='#jidlo',SET_SUB='main',UNDO_FN=null,UNDO_T=null,SAMPLE=null;
 
-function seg(id,key,cb){const el=$(id);const set=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S[key])));
- el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;set();cb();});set();}
+/* doplní chybějící výchozí hodnoty; nic nemaže ani nepřejmenovává */
+function fixState(){
+ const d=DEF();for(const k in d)if(S[k]==null)S[k]=d[k];
+ if(!Array.isArray(S.combos)||!S.combos.length)S.combos=DEF_COMBOS.map(c=>({...c}));
+ if(!S.sc)S.sc='3';if(!S.nh)S.nh='3';if(!S.theme)S.theme='auto';
+ if(!['d','w','m','y'].includes(S.hp))S.hp='w';
+ if(!Array.isArray(S.cs))S.cs=['sp','jid','spa'];
+ SW.forEach(x=>{if(S.sw[x.k]==null)S.sw[x.k]=x.n;});
+ S.prod.forEach(p=>{if(p.g&&!p.pkg){p.pkg=p.g;delete p.g;}});
+ if(!S.start)S.start={d:TODAY,w:toNum(S.w??$('w').value)||91};
+}
+const push=async()=>{clearTimeout(pushT);if(!DOC||!dirty||busy)return;busy=true;dirty=false;
+ try{await DOC.set({json:JSON.stringify(S),t:S.t||Date.now()});}catch(e){dirty=true;}
+ busy=false;if(dirty)pushT=setTimeout(push,800);};
+function save(){
+ if(!BOOT){S.t=Date.now();dirty=true;}
+ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+ if(DOC&&dirty){clearTimeout(pushT);pushT=setTimeout(push,300);}
+}
+/* sloučení se starší verzí: a = novější základ, b = starší, doplní chybějící dny */
+function merge(a,b){
+ const o=Object.assign(DEF(),a);
+ o.log=Object.assign({},b.log||{},a.log||{});
+ for(const d in (b.log||{}))if(!(a.log&&a.log[d]&&a.log[d].length)&&b.log[d]&&b.log[d].length)o.log[d]=b.log[d];
+ const wd=new Set((o.wts||[]).map(e=>e.d));(b.wts||[]).forEach(e=>{if(!wd.has(e.d))o.wts.push(e);});
+ o.sleep=Object.assign({},b.sleep||{},a.sleep||{});
+ o.anchors=Object.assign({},b.anchors||{},a.anchors||{});
+ o.naps=Object.assign({},b.naps||{},a.naps||{});
+ if(!(a.prod&&a.prod.length))o.prod=b.prod||[];/* novější verze rozhoduje o produktech, aby se smazané nevracely */
+ if(!o.start)o.start=a.start||b.start||null;
+ o.sw=Object.assign({},b.sw||{},a.sw||{});o.gar=Object.assign({},b.gar||{},a.gar||{});
+ o.shopX=a.shopX&&a.shopX.length?a.shopX:(b.shopX||[]);
+ o.hidden=Array.isArray(a.hidden)?a.hidden:(b.hidden||[]);
+ return o;
+}
+
+/* =====================================================================
+   CÍL – výpočet denního cíle
+   ===================================================================== */
+const CIL_IDS=['age','h','w','tw','bf','ga','gr'];
 const macros=(k,p)=>{const f=k*.3/9;return{p,f,c:Math.max(0,(k-p*4-f*9)/4),fib:k*.014};};
-const bars=(rows)=>rows.map(r=>`<div class="mrow"><span>${r[0]}</span><span class="bar"><i style="width:${Math.min(100,r[1]/r[3]*100)}%;${r[4]?'background:'+r[4]:''}"></i></span><b>${r[5]||fmt(r[1],r[2]==='l'?1:0)+' '+r[2]}</b></div>`).join('');
+/* řádek: [popis, hodnota, jednotka, maximum, barva, vlastní text] */
+const bars=rows=>rows.map(r=>`<div class="mrow"><span>${r[0]}</span><span class="bar"><i style="width:${Math.min(100,r[1]/r[3]*100)}%;${r[4]?'background:'+r[4]:''}"></i></span><b>${r[5]||fmt(r[1],r[2]==='l'?1:0)+' '+r[2]}</b></div>`).join('');
+
+function seg(id,key,cb){
+ $(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;segSync(id,key);cb();});
+ segSync(id,key);
+}
+function segSync(id,key){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(S[key]))));}
 
 function calc(){
  const a=num('age'),h=num('h'),w=num('w'),tw=num('tw'),bf=num('bf'),ga=num('ga');
- ['age','h','w','tw','bf','ga','gr'].forEach(id=>S[id]=$(id).value);
- $('gBox').classList.toggle('hide',S.mode!=='garmin');$('mHint').textContent=S.mode==='garmin'?'Z hodinek se vezme jen průměr aktivních kalorií (červená část grafu Spálené kalorie). Klidové kalorie Garmin nadsazuje, ty se dopočítají z věku, výšky a váhy.':'Pro případ bez hodinek: vybereš, jak moc se hýbeš, a výdej se odhadne z věku, výšky a váhy.';$('eBox').classList.toggle('hide',S.mode==='garmin');
+ CIL_IDS.forEach(id=>S[id]=$(id).value);
+ const g=S.mode==='garmin';
+ $('gBox').classList.toggle('hide',!g);$('eBox').classList.toggle('hide',g);
+ $('mHint').textContent=g?'Z hodinek se vezme jen průměr aktivních kalorií (červená část grafu Spálené kalorie). Klidové kalorie Garmin nadsazuje, ty se dopočítají z věku, výšky a váhy.':'Pro případ bez hodinek: vybereš, jak moc se hýbeš, a výdej se odhadne z věku, výšky a váhy.';
  if(!(a>0&&h>0&&w>0)){$('rK').textContent='–';return;}
  const mif=10*w+6.25*h-5*a+5;
  const bmr=bf>0&&bf<60?(mif+370+21.6*w*(1-bf/100))/2:mif;
- const tdee=S.mode==='garmin'?bmr*1.1+(ga||0):bmr*parseFloat(S.act);
+ const tdee=g?bmr*1.1+(ga||0):bmr*parseFloat(S.act);
  let pace=parseFloat(S.pace),k=tdee-pace*7700/7;const low=k<1500;if(low){k=1500;pace=(tdee-1500)*7/7700;}
- const goal=tw>0&&tw<w?tw:w;const M=macros(k,r5(1.8*goal));
+ const goal=tw>0&&tw<w?tw:w,M=macros(k,r5(1.8*goal));
  R={k:r5(k),p:M.p,f:Math.round(M.f),pace,goal,w,bmr,tdee,corr:Math.max(0,(num('gr')||0)-bmr)};
  $('rK').textContent=fmt(r5(k));
  $('rSub').textContent='Výdej asi '+fmt(r5(tdee))+' kcal, bazál '+fmt(r5(bmr))+' kcal';
@@ -569,113 +715,240 @@ function calc(){
  plan();swaps();day();save();
 }
 
+function swaps(){let k=0,s=0;
+ $('sws').innerHTML=SW.map(x=>{const n=S.sw[x.k];k+=n*x.kc;s+=n*x.su;return `<div class="sw"><div><div class="t">${x.t}</div><div class="d">${x.d}</div></div><div class="step"><button type="button" data-k="${x.k}" data-d="-1" aria-label="méně">−</button><span>${n}×</span><button type="button" data-k="${x.k}" data-d="1" aria-label="více">+</button></div></div>`;}).join('');
+ $('sK').textContent=fmt(k);$('sS').textContent=fmt(s);$('sKg').textContent=k?'To je zhruba '+fmt(k*4.33/7700,1)+' kg tuku za měsíc navíc, bez hladovění.':'';
+}
+
+/* =====================================================================
+   VÁHA – plán, vážení, graf
+   ===================================================================== */
 function plan(){
  const now=pd(TODAY),{w,goal,pace}=R;
- const wk=pace>0?(w-goal)/pace:0,reach=new Date(now.getTime()+wk*7*864e5);
- const wB7=Math.max(goal,w-pace*((B7-now)/(7*864e5)));
- const days=Math.round((B7-now)/864e5);
- $('tTitle').textContent=goal<w?(reach<=B7?'Na cíli budeš '+reach.toLocaleDateString('cs-CZ',{day:'numeric',month:'long'})+', do startu zbyde '+Math.round((B7-reach)/(7*864e5))+' týdnů':'Do startu to tímhle tempem nestihneš, zkus rychlejší'):'Jsi na cíli, teď váhu držet';
+ const wk=pace>0?(w-goal)/pace:0,reach=new Date(now.getTime()+wk*7*DAY_MS);
+ const wB7=Math.max(goal,w-pace*((B7-now)/(7*DAY_MS)));
+ const days=Math.round((B7-now)/DAY_MS);
+ $('tTitle').textContent=goal<w?(reach<=B7?'Na cíli budeš '+reach.toLocaleDateString('cs-CZ',{day:'numeric',month:'long'})+', do startu zbyde '+Math.round((B7-reach)/(7*DAY_MS))+' týdnů':'Do startu to tímhle tempem nestihneš, zkus rychlejší'):'Jsi na cíli, teď váhu držet';
  $('st').innerHTML=[[fmt(Math.ceil(wk))+' týdnů','do cílové váhy'],[fmt(wB7,1)+' kg','váha na startu 27. 8.'],[fmt(days)+' dní','do Sedmičky']].map(s=>`<div class="stat"><div class="num">${s[0]}</div><div class="mute small">${s[1]}</div></div>`).join('');
  const L=[...S.wts].sort((a,b)=>a.d<b.d?1:-1);
- $('wList').innerHTML=L.length?L.map(e=>`<li><span>${pd(e.d).toLocaleDateString('cs-CZ')}${e.f||e.m?'<br><span class="mute small">'+(e.f?'tuk '+fmt(e.f,1)+' %':'')+(e.f&&e.m?' · ':'')+(e.m?'svaly '+fmt(e.m,1)+' kg':'')+'</span>':''}</span><b class="num" style="font-size:22px;margin-left:auto">${fmt(e.w,1)} kg</b><button class="x" data-d="${e.d}" aria-label="Smazat">×</button></li>`).join(''):'<li class="mute">Zatím žádné vážení.</li>';
+ $('wList').innerHTML=L.length?L.map(e=>`<li><span>${pd(e.d).toLocaleDateString('cs-CZ')}${e.f||e.m?'<br><span class="mute small">'+(e.f?'tuk '+fmt(e.f,1)+' %':'')+(e.f&&e.m?' · ':'')+(e.m?'svaly '+fmt(e.m,1)+' kg':'')+'</span>':''}</span><b class="num wl-val">${fmt(e.w,1)} kg</b><button type="button" class="x" data-d="${e.d}" aria-label="Smazat">×</button></li>`).join(''):'<li class="mute">Zatím žádné vážení.</li>';
  wsum(L);draw();
 }
 function wsum(L){const o=[...L].reverse(),a=o[0],b=o[o.length-1];if(o.length<2){$('wSum').classList.add('hide');return;}
- const dw=b.w-a.w,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),1);let t='Od '+pd(a.d).toLocaleDateString('cs-CZ')+': váha '+sg(dw)+' kg';
- const fa=o.find(e=>e.f),fb=[...o].reverse().find(e=>e.f);if(fa&&fb&&fa!==fb){const df=fb.w*fb.f/100-fa.w*fa.f/100;t+=', z toho tuk '+sg(df)+' kg';}
+ const sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),1);let t='Od '+pd(a.d).toLocaleDateString('cs-CZ')+': váha '+sg(b.w-a.w)+' kg';
+ const fa=o.find(e=>e.f),fb=[...o].reverse().find(e=>e.f);if(fa&&fb&&fa!==fb)t+=', z toho tuk '+sg(fb.w*fb.f/100-fa.w*fa.f/100)+' kg';
  const ma=o.find(e=>e.m),mb=[...o].reverse().find(e=>e.m);if(ma&&mb&&ma!==mb)t+=', svaly '+sg(mb.m-ma.m)+' kg';
  $('wSum').textContent=t+'.';$('wSum').classList.remove('hide');}
 const svg=$('chart');
 function draw(){
- const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const W=svg.clientWidth,Ht=svg.clientHeight;if(!W)return;
  const sd=pd(S.start.d),sw=S.start.w,{goal,pace}=R;
- const pad={l:40,r:16,t:16,b:30},t0=sd.getTime(),t1=B7.getTime()+10*864e5;
+ const pad={l:40,r:16,t:16,b:30},t0=sd.getTime(),t1=B7.getTime()+10*DAY_MS;
  const ws=S.wts.map(e=>e.w);const lo=Math.floor(Math.min(goal,...ws)-2),hi=Math.ceil(Math.max(sw,...ws)+1);
- const X=t=>pad.l+(t-t0)/(t1-t0)*(W-pad.l-pad.r),Y=v=>pad.t+(hi-v)/(hi-lo)*(H-pad.t-pad.b);
- const pts=[];for(let t=t0;t<=t1;t+=7*864e5)pts.push([X(t),Y(Math.max(goal,sw-pace*(t-t0)/(7*864e5)))]);
+ const X=t=>pad.l+(t-t0)/(t1-t0)*(W-pad.l-pad.r),Y=v=>pad.t+(hi-v)/(hi-lo)*(Ht-pad.t-pad.b);
+ const pts=[];for(let t=t0;t<=t1;t+=7*DAY_MS)pts.push([X(t),Y(Math.max(goal,sw-pace*(t-t0)/(7*DAY_MS)))]);
  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
  let g='';const small=W<520;
  for(let v=lo;v<=hi;v+=small?4:2)g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
- const mo=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
- for(let d=new Date(sd.getFullYear(),sd.getMonth()+1,1);d.getTime()<t1;d.setMonth(d.getMonth()+(small?2:1)))g+=`<text x="${X(d.getTime())}" y="${H-10}" text-anchor="middle" font-size="12" fill="var(--mute)">${mo[d.getMonth()]}</text>`;
+ for(let d=new Date(sd.getFullYear(),sd.getMonth()+1,1);d.getTime()<t1;d.setMonth(d.getMonth()+(small?2:1)))g+=`<text x="${X(d.getTime())}" y="${Ht-10}" text-anchor="middle" font-size="12" fill="var(--mute)">${MN[d.getMonth()]}</text>`;
  const bx=X(B7.getTime());
  const real=[...S.wts].filter(e=>pd(e.d)>=sd).sort((a,b)=>a.d<b.d?-1:1).map(e=>[X(pd(e.d).getTime()),Y(e.w)]);
  const rl=real.length>1?`<path d="${real.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`:'';
  svg.innerHTML=g+`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--ok)" stroke-dasharray="5 5"/><text x="${W-pad.r}" y="${Y(goal)+16}" text-anchor="end" font-size="12" fill="var(--ok)">cíl ${fmt(goal,1)} kg</text>
- <path d="${line} L${pts[pts.length-1][0]} ${H-pad.b} L${pts[0][0]} ${H-pad.b} Z" fill="var(--acc)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>
- <line x1="${bx}" x2="${bx}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--ink)" stroke-width="1.5"/>
+ <path d="${line} L${pts[pts.length-1][0]} ${Ht-pad.b} L${pts[0][0]} ${Ht-pad.b} Z" fill="var(--acc)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>
+ <line x1="${bx}" x2="${bx}" y1="${pad.t}" y2="${Ht-pad.b}" stroke="var(--ink)" stroke-width="1.5"/>
  <path d="M${bx} ${pad.t} l-14 6 l14 6 z" fill="var(--acc)"/>
  <text x="${bx-18}" y="${pad.t+28}" text-anchor="end" font-size="13" font-weight="600" fill="var(--ink)">Sedmička</text>`+rl+real.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/>`).join('');
 }
-const ro=new ResizeObserver(draw);ro.observe(svg);
-$('wd').value=TODAY;
-$('wAdd').addEventListener('click',()=>{const v=num('wv'),d=$('wd').value||TODAY;if(!(v>30&&v<300)){$('wv').focus();$('wv').placeholder='zadej váhu, např. 90,4';return;}
- const f=num('wf'),m=num('wm');S.wts=S.wts.filter(e=>e.d!==d);S.wts.push({d,w:v,f:f>3&&f<70?f:null,m:m>5&&m<80?m:null});const last=[...S.wts].sort((a,b)=>a.d<b.d?1:-1)[0];$('w').value=last.w;if(last.f)$('bf').value=last.f;['wv','wf','wm'].forEach(i=>$(i).value='');calc();});
-$('wList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.wts=S.wts.filter(x=>x.d!==b.dataset.d);calc();});
 
+/* =====================================================================
+   SPÁNEK A DÉLKA DNE (kotvy)
+   ===================================================================== */
+const SLH={3:3.5,4:4.5,5:5.5,6:6.5,7:7.5},SLT={3:'pod 4 h',4:'4–5 h',5:'5–6 h',6:'6–7 h',7:'7 h a víc'};
+const slH=v=>v==null?null:String(v)[0]==='h'?parseFloat(String(v).slice(1)):SLH[v]??null;
+const slL=v=>v==null?'–':String(v)[0]==='h'?fmt(slH(v),1)+' h':SLT[v];
+const slBand=h=>h<4?3:h<5?4:h<6?5:h<7?6:7;
+const timeMin=t=>{const[h,m]=String(t||'06:00').split(':').map(Number);return (h||0)*60+(m||0);};
+const sleepHours=(from,to)=>{let d=timeMin(to)-timeMin(from);if(d<=0)d+=1440;return Math.round(d/60*10)/10;};
+const anchorOf=d=>S.anchors[d]||{wake:'06:00',sleepH:slH(S.sleep[d]),end:null};
+const napSum=d=>sum(S.naps[d]||[],x=>x.h);
+function awakeHours(d){
+ const anc=S.anchors[d]||{wake:'06:00',end:null},w=timeMin(anc.wake);
+ if(anc.end){let diff=timeMin(anc.end)-w;if(diff<=0)diff+=1440;return Math.max(6,Math.min(26,Math.round(diff/60*10)/10));}
+ if(d===TODAY){const n=new Date();let diff=n.getHours()*60+n.getMinutes()-w;if(diff<0)diff+=1440;return Math.max(1,Math.round(diff/60*10)/10);}
+ return 16;
+}
+/* delší den než 16 h zvedne limit o 75 kcal za hodinu, max +250 */
+function shiftTarget(d){
+ if(!S.anchors[d])return R.k;
+ return r5(R.k+Math.min(250,Math.round(Math.max(0,awakeHours(d)-16)*75)));
+}
+/* základ spánku bez šlofíků (pro staré záznamy bez kotvy se šlofíky odečtou) */
+const baseSleep=d=>S.anchors[d]?(S.anchors[d].sleepH||0):Math.max(0,(slH(S.sleep[d])||0)-napSum(d));
+function setSleepTotal(d,base){const h=base+napSum(d);if(h>0)S.sleep[d]='h'+Math.round(h*2)/2;else delete S.sleep[d];}
 
-function swaps(){let k=0,s=0;
- $('sws').innerHTML=SW.map(x=>{const n=S.sw[x.k];k+=n*x.kc;s+=n*x.su;return `<div class="sw"><div><div class="t">${x.t}</div><div class="d">${x.d}</div></div><div class="step"><button data-k="${x.k}" data-d="-1" aria-label="méně">−</button><span>${n}×</span><button data-k="${x.k}" data-d="1" aria-label="více">+</button></div></div>`;}).join('');
- $('sK').textContent=fmt(k);$('sS').textContent=fmt(s);$('sKg').textContent=k?'To je zhruba '+fmt(k*4.33/7700,1)+' kg tuku za měsíc navíc, bez hladovění.':'';}
-$('sws').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sw[b.dataset.k]=Math.max(0,Math.min(21,S.sw[b.dataset.k]+Number(b.dataset.d)));swaps();save();});
+function renderAnchor(){
+ const anc=anchorOf(DAY),aw=awakeHours(DAY),slTotal=(anc.sleepH||0)+napSum(DAY);
+ $('dSubAnchor').textContent=anc.end?`Den trval ${fmt(aw,1)} h (${anc.wake} → ${anc.end})`:`Vzhůru od ${anc.wake} (${fmt(aw,1)} h)`;
+ $('anchorTxt').textContent=slTotal>0?`Spánek ${fmt(slTotal,1)} h · start ${anc.wake}`:`Start ${anc.wake} · spánek nezadán`;
+}
+function updateSlPreview(){$('slCalcDur').textContent=`Délka spánku: ${fmt(sleepHours($('slFrom').value,$('slTo').value),1)} h`;}
+function renderSleepOverview(){
+ const anc=S.anchors[DAY],naps=S.naps[DAY]||[];let h='';
+ if(anc){const aw=awakeHours(DAY);
+  h+=`<div class="note" style="margin:0 0 10px">${anc.end?`Den trval <b>${fmt(aw,1)} h</b> (od probuzení v ${anc.wake} do usnutí v ${anc.end}).`:`Den běží od <b>${anc.wake}</b> (zatím vzhůru ${fmt(aw,1)} h).`}</div>`;}
+ h+=`<div class="mute small">Zapsáno pro <b>${dFullLabel(DAY)}</b>:</div><ul class="list" style="margin-top:6px">`;
+ h+=anc&&anc.sleepH?`<li><span><b>Hlavní spánek (start dne)</b><br><span class="mute small">${anc.bed||'–'} – ${anc.wake} (${fmt(anc.sleepH,1)} h)</span></span><button type="button" class="x" data-delmain="1" aria-label="Smazat">×</button></li>`
+  :'<li class="mute small">Hlavní spánek zatím nezadán (počítá se výchozí start 06:00).</li>';
+ naps.forEach((n,i)=>{h+=`<li><span><b>Šlofík</b><br><span class="mute small">${n.from} – ${n.to} (${fmt(n.h,1)} h)</span></span><button type="button" class="x" data-ndel="${i}" aria-label="Smazat">×</button></li>`;});
+ $('slDayOverview').innerHTML=h+'</ul>';
+}
+function openSleepSheet(){
+ const anc=S.anchors[DAY]||{};
+ $('slSheetTitle').textContent='Spánek · '+dFullLabel(DAY);
+ $('slFrom').value=anc.bed||'22:00';$('slTo').value=anc.wake||'05:30';
+ updateSlPreview();renderSleepOverview();$('slSheet').classList.remove('hide');
+}
+function saveMainSleep(){
+ const from=$('slFrom').value,to=$('slTo').value,dur=sleepHours(from,to),prev=addDays(DAY,-1);
+ if(S.anchors[prev]&&!S.anchors[prev].end)S.anchors[prev].end=from;
+ S.anchors[DAY]={bed:from,wake:to,sleepH:dur,end:null};
+ setSleepTotal(DAY,dur);
+ $('slSheet').classList.add('hide');save();day();
+}
+function saveNapSleep(){
+ const from=$('slFrom').value,to=$('slTo').value,base=baseSleep(DAY);
+ (S.naps[DAY]=S.naps[DAY]||[]).push({from,to,h:sleepHours(from,to)});
+ setSleepTotal(DAY,base);
+ $('slSheet').classList.add('hide');save();day();
+}
+function sleepOverviewClick(e){
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.delmain){delete S.anchors[DAY];setSleepTotal(DAY,0);}
+ else if(b.dataset.ndel!=null){const base=baseSleep(DAY);S.naps[DAY].splice(Number(b.dataset.ndel),1);setSleepTotal(DAY,base);}
+ else return;
+ save();day();renderSleepOverview();
+}
 
-const allFoods=()=>{
- return FOODS.map(f=>{const[t,c]=ex(f[0],f[1]);return f[4]?{n:f[0],u:f[1],k:f[2],p:f[3],t,c,per:1,sz:f[4]}:{n:f[0],u:f[1],k:f[2],p:f[3],t,c};}).concat(
+/* =====================================================================
+   DNES – jídlo, porce, Garmin
+   ===================================================================== */
+const mult=e=>e.m||1;
+const eT=e=>e.t!=null?e.t:ex(e.n,e.u)[0];
+const eC=e=>e.c!=null?e.c:FOODS.some(f=>f[0]===e.n)?ex(e.n,e.u)[1]*(/· (\d+) g/.test(e.u)?0:1):0;
+const dayTot=d=>{const L=S.log[d]||[];return{k:sum(L,e=>e.k*mult(e)),p:sum(L,e=>e.p*mult(e)),n:L.length};};
+const gCorr=kc=>kc-(R.corr||0);
+const sugLim=()=>S.sugLim||50;
+
+/* všechny potraviny: pevné + staré vlastní + moje produkty, česky abecedně */
+function allFoods(){
+ return FOODS.map(f=>{const[t,c]=ex(f[0],f[1]);const o={n:f[0],u:f[1],k:f[2],p:f[3],t,c};if(f[4]){o.per=1;o.sz=f[4];}return o;}).concat(
   S.custom.map(c=>({n:c.n,u:'vlastní',k:c.k,p:c.p,mine:1})),
   S.prod.map((p,i)=>({n:p.n,u:p.un?'vyber počet':'vyber porci',k:p.k,p:p.p,mine:1,pi:i,per:1}))
  ).sort((a,b)=>a.n.localeCompare(b.n,'cs')||a.k-b.k);
-};
-const dLabel=d=>pd(d).toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric'});
-function day(){
- $('dTitle').textContent=DAY===TODAY?'Jídlo dnes':'Jídlo '+dLabel(DAY);$('dLbl').textContent=DAY===TODAY?'Dnes zapsáno':'Zapsáno '+dLabel(DAY);$('dNext').disabled=DAY>=TODAY;
- hist();gday();
- const L=S.log[DAY]||[];const M=e=>e.m||1;const k=L.reduce((a,b)=>a+b.k*M(b),0),p=L.reduce((a,b)=>a+b.p*M(b),0);
- const ET=e=>e.t!=null?e.t:ex(e.n,e.u)[0],EC=e=>FOODS.some(f=>f[0]===e.n)?ex(e.n,e.u)[1]*(/· (\d+) g/.test(e.u)?0:1):(e.c||0);const tt=L.reduce((a,b)=>a+ET(b)*M(b),0),cc=L.reduce((a,b)=>a+EC(b)*M(b),0);
- const over=k>R.k;
- $('dBars').innerHTML=bars([['Kalorie',k,'kcal',R.k,over?'var(--warn)':'',fmt(k)+' / '+fmt(R.k)],['Bílkoviny',p,'g',R.p,p>=R.p?'var(--ok)':'',fmt(p)+' / '+fmt(R.p)+' g'],['Tuky',tt,'g',R.f,tt>R.f?'var(--warn)':'',fmt(tt)+' / '+fmt(R.f)+' g'],['Přidaný cukr',cc,'g',S.sugLim||50,cc>(S.sugLim||50)?'var(--warn)':'',fmt(cc)+' / max '+(S.sugLim||50)+' g']]);
- const cnt=f=>L.filter(e=>e.n===f.n&&(f.per||e.u===f.u)).reduce((a,e)=>a+M(e),0);
- const q=norm($('foodFilter')?.value);
- const af=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!(S.hidden||[]).includes(f.n)&&(!q||norm(f.n).includes(q)));
- const getCat=n=>{
-  const x=n.toLowerCase();
-  if(/bar|čokolád|cukrov|džem|fidork|lupínk|spekulatius|sušenk|mortadel/.test(x))return 3;
-  if(/loupák|chléb|chleba|kaiser|rohlík|vločk|vláknin|palačink|toust/.test(x))return 1;
-  if(/vejce|tvaroh|tvarůžk|kefír|skyr|sýr|protein|jogurt/.test(x))return 0;
-  if(/rajčat|jablk|banán|hrozn|cola|gemerk|rajec|vod/.test(x))return 2;
-  return 3;
- };
- const catNames=['Bílkoviny a mléčné','Pečivo a přílohy','Zelenina, ovoce a pití','Sladké a ostatní'];
- const renderBtn=f=>{const c=cnt(f);return `<button class="food${c?' on':''}" data-i="${f._i}"><span>${esc(f.n)}</span><small>${f.per?esc(f.u)+' · '+fmt(f.k)+' kcal/100 g':esc(f.u)+' · '+fmt(f.k)+' kcal · '+fmt(f.p)+' g'}</small>${c?`<span class="cnt">${mf(c)}×</span>`:''}</button>`;};
- if(q){
-  $('foods').style.display='grid';
-  $('foods').innerHTML=af.length?af.map(renderBtn).join(''):'<div class="mute small" style="grid-column:1/-1">Nic nenalezeno.</div>';
- }else{
-  $('foods').style.display='block';
-  $('foods').innerHTML=catNames.map((cn,ci)=>{
-   const items=af.filter(f=>getCat(f.n)===ci);
-   if(!items.length)return '';
-   return `<div class="mute small" style="font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin:${ci?'16px':'4px'} 0 8px">${cn}</div><div class="foods" style="margin-top:0">${items.map(renderBtn).join('')}</div>`;
-  }).join('');
- }
- const le=L[L.length-1],li=L.length-1;
- $('dLast').innerHTML=le?`<span class="t"><span class="mute small">Naposledy přidáno</span><b>${esc(le.n)} · ${mf(M(le))}×</b><span class="mute small">${fmt(le.k*M(le))} kcal · ${fmt(le.p*M(le),1)} g bílkovin</span></span><span class="step"><button class="x" data-q="${li}" data-d="-0.5" aria-label="Ubrat půlku">−</button><button class="x" data-q="${li}" data-d="0.5" aria-label="Přidat půlku">+</button></span><button class="x" data-r="${li}" aria-label="Odebrat">×</button>`:'<span class="t mute small">Ťukni na jídlo. Snědl jsi jen půlku nebo víc? Tady to hned upravíš tlačítky − a + po polovinách.</span>';
- 
- $('dList').innerHTML=L.length?L.map((e,i)=>{return `<li><span style="flex:1 1 0;min-width:0;overflow-wrap:break-word">${esc(e.n)} <span class="mute small">${esc(e.u)}</span><br><span class="mute small">${fmt(e.k*M(e))} kcal · ${fmt(e.p*M(e),1)} g</span></span><span class="step"><button class="x" data-q="${i}" data-d="-0.5" aria-label="Ubrat půlku">−</button><span style="min-width:2.4em">${mf(M(e))}×</span><button class="x" data-q="${i}" data-d="0.5" aria-label="Přidat půlku">+</button></span><button class="x" data-r="${i}" aria-label="Odebrat">×</button></li>`;}).join(''):'<li class="mute">Ťukni na jídlo nahoře a přičte se.</li>';
 }
-let tT=null;
-const toast=()=>{};
-const gCorr=kc=>kc-(R.corr||0);
-function gday(){const g=(S.gar||{})[DAY]||{};if(document.activeElement!==$('gSt'))$('gSt').value=g.st??'';if(document.activeElement!==$('gKc'))$('gKc').value=g.kc??'';
- const L=S.log[DAY]||[];const inK=L.reduce((a,e)=>a+e.k*(e.m||1),0);
+function addLog(entry){(S.log[DAY]=S.log[DAY]||[]).push(entry);day();save();return entry;}
+function undoAdd(entry,txt){const d=DAY;showUndo(txt,()=>{const L=S.log[d]||[],i=L.indexOf(entry);if(i>-1)L.splice(i,1);day();save();});}
+
+function day(){
+ const L=S.log[DAY]||[],tgt=shiftTarget(DAY);
+ $('dTitle').textContent=dFullLabel(DAY);
+ $('dNext').disabled=DAY>=TODAY;
+ renderAnchor();
+ const k=sum(L,e=>e.k*mult(e)),p=sum(L,e=>e.p*mult(e)),tt=sum(L,e=>eT(e)*mult(e)),cc=sum(L,e=>eC(e)*mult(e)),sl=sugLim();
+ $('dBars').innerHTML=bars([
+  ['Kalorie',k,'kcal',tgt,k>tgt?'var(--warn)':'',fmt(k)+' / '+fmt(tgt)],
+  ['Bílkoviny',p,'g',R.p,p>=R.p?'var(--ok)':'',fmt(p)+' / '+fmt(R.p)+' g'],
+  ['Tuky',tt,'g',R.f,tt>R.f?'var(--warn)':'',fmt(tt)+' / '+fmt(R.f)+' g'],
+  ['Přidaný cukr',cc,'g',sl,cc>sl?'var(--warn)':'',fmt(cc)+' / max '+sl+' g']])
+  +(tgt>R.k?`<div class="mute small lim-note">Limit navýšen o +${fmt(tgt-R.k)} kcal, protože den trval ${fmt(awakeHours(DAY),1)} h.</div>`:'');
+ renderFoods();
+ const li=L.length-1,le=L[li];
+ $('dLast').innerHTML=le?`<span class="t"><span class="mute small">Naposledy přidáno</span><b>${esc(le.n)} · ${mf(mult(le))}×</b><span class="mute small">${fmt(le.k*mult(le))} kcal · ${fmt(le.p*mult(le),1)} g bílkovin</span></span><span class="step"><button type="button" class="x" data-q="${li}" data-d="-0.5" aria-label="Ubrat půlku">−</button><button type="button" class="x" data-q="${li}" data-d="0.5" aria-label="Přidat půlku">+</button></span><button type="button" class="x" data-r="${li}" aria-label="Odebrat">×</button>`
+  :'<span class="t mute small">Ťukni na jídlo. Snědl jsi jen půlku nebo víc? Tady to hned upravíš tlačítky − a + po polovinách.</span>';
+ $('dList').innerHTML=L.length?L.map((e,i)=>`<li><span class="li-main">${esc(e.n)} <span class="mute small">${esc(e.u)}</span><br><span class="mute small">${fmt(e.k*mult(e))} kcal · ${fmt(e.p*mult(e),1)} g</span></span><span class="step"><button type="button" class="x" data-q="${i}" data-d="-0.5" aria-label="Ubrat půlku">−</button><span>${mf(mult(e))}×</span><button type="button" class="x" data-q="${i}" data-d="0.5" aria-label="Přidat půlku">+</button></span><button type="button" class="x" data-r="${i}" aria-label="Odebrat">×</button></li>`).join('')
+  :'<li class="mute">Ťukni na jídlo nahoře a přičte se.</li>';
+ $('dLbl').textContent=(DAY===TODAY?'Dnes zapsáno':'Zapsáno '+dLabel(DAY))+' ('+L.length+')';
+ $('dList').classList.toggle('hide',!LOG_OPEN);
+ gday();hist();
+}
+function renderFoods(){
+ const L=S.log[DAY]||[],q=norm($('foodFilter').value),hidden=S.hidden||[];
+ const cnt=f=>sum(L.filter(e=>e.n===f.n&&(f.per||e.u===f.u)),mult);
+ const list=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!hidden.includes(f.n)&&(!q||norm(f.n).includes(q)));
+ const btn=f=>{const c=cnt(f);return `<button type="button" class="food${c?' on':''}" data-i="${f._i}"><span>${esc(f.n)}</span><small>${f.per?esc(f.u)+' · '+fmt(f.k)+' kcal/100 g':esc(f.u)+' · '+fmt(f.k)+' kcal · '+fmt(f.p)+' g'}</small>${c?`<span class="cnt">${mf(c)}×</span>`:''}</button>`;};
+ if(q)$('foods').innerHTML=`<div class="foods">${list.length?list.map(btn).join(''):'<div class="mute small empty">Nic nenalezeno. Přidej ho přes „+ Nové jídlo“.</div>'}</div>`;
+ else $('foods').innerHTML=CATS.map((name,ci)=>{const items=list.filter(f=>foodCat(f.n)===ci);
+  return items.length?`<div class="mute small cat-h">${name}</div><div class="foods">${items.map(btn).join('')}</div>`:'';}).join('');
+}
+function logClick(e){
+ const b=e.target.closest('button');if(!b)return;const L=S.log[DAY];
+ if(b.dataset.q!=null){const it=L[Number(b.dataset.q)];it.m=Math.max(.5,Math.min(10,mult(it)+Number(b.dataset.d)));day();save();return;}
+ if(b.dataset.r!=null){const idx=Number(b.dataset.r),rem=L.splice(idx,1)[0],d=DAY;day();save();
+  showUndo('Odebráno: '+rem.n,()=>{(S.log[d]=S.log[d]||[]).splice(idx,0,rem);day();save();});}
+}
+function gday(){
+ const g=S.gar[DAY]||{};
+ if(document.activeElement!==$('gSt'))$('gSt').value=g.st??'';
+ if(document.activeElement!==$('gKc'))$('gKc').value=g.kc??'';
+ const inK=dayTot(DAY).k;
  if(!g.kc){$('gRes').innerHTML='<span class="mute small">Večer nebo druhý den ráno opiš z hodinek kroky a spálené kalorie za den. Kalkulačka ubere to, o co Garmin nadsazuje klidové kalorie (u tebe asi '+fmt(R.corr||0)+' kcal), a ukáže skutečný deficit.</span>';return;}
  const out=gCorr(g.kc),bal=inK-out;
- $('gRes').innerHTML=`<div class="mute small">Snědeno ${fmt(inK)} kcal · spáleno asi ${fmt(out)} kcal${g.st?' · '+fmt(g.st)+' kroků':''}</div><div class="num bal" style="color:${bal<=-200?'var(--ok)':bal<=0?'var(--ink)':'var(--warn)'}">${bal<=0?'Deficit '+fmt(-bal):'Přebytek '+fmt(bal)} kcal</div><div class="mute small">${bal<=-300?'Výborně, tímhle tempem jde váha dolů.':bal<=0?'Mírný deficit, váha půjde dolů pomalu.':'Dnes víc, než jsi spálil. Nic se neděje, zítra se srovná.'}${DAY===TODAY?' Hodinky počítají dál až do půlnoci, takže konečné číslo bude o něco vyšší.':''}</div>`;}
-const gSave=()=>{S.gar=S.gar||{};const st=num('gSt'),kc=num('gKc');S.gar[DAY]={st:st>0?st:null,kc:kc>0?kc:null};save();gday();hist();};
-$('gSt').addEventListener('change',gSave);$('gKc').addEventListener('change',gSave);
-const shiftDay=n=>{const d=pd(DAY);d.setDate(d.getDate()+n);const k=ymd(d);if(k>TODAY)return;DAY=k;day();};
-const syncS=()=>{SDAY=DAY;sleep();};$('dPrev').addEventListener('click',()=>{shiftDay(-1);syncS();});$('dNext').addEventListener('click',()=>{shiftDay(1);syncS();});
-const dayTot=d=>{const L=S.log[d]||[];return{k:L.reduce((a,e)=>a+e.k*(e.m||1),0),p:L.reduce((a,e)=>a+e.p*(e.m||1),0),n:L.length};};
-const MN=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+ $('gRes').innerHTML=`<div class="mute small">Snědeno ${fmt(inK)} kcal · spáleno asi ${fmt(out)} kcal${g.st?' · '+fmt(g.st)+' kroků':''}</div><div class="num bal" style="color:${bal<=-200?'var(--ok)':bal<=0?'var(--ink)':'var(--warn)'}">${bal<=0?'Deficit '+fmt(-bal):'Přebytek '+fmt(bal)} kcal</div><div class="mute small">${bal<=-300?'Výborně, tímhle tempem jde váha dolů.':bal<=0?'Mírný deficit, váha půjde dolů pomalu.':'Dnes víc, než jsi spálil. Nic se neděje, zítra se srovná.'}${DAY===TODAY?' Hodinky počítají dál až do půlnoci, takže konečné číslo bude o něco vyšší.':''}</div>`;
+}
+function gSave(){const st=num('gSt'),kc=num('gKc');S.gar[DAY]={st:st>0?st:null,kc:kc>0?kc:null};save();gday();hist();}
+function shiftDay(n){const k=addDays(DAY,n);if(k>TODAY)return;DAY=k;day();}
+function openDay(d){DAY=d;day();location.hash='#jidlo';scrollTo({top:0,behavior:'smooth'});}
+
+/* --- porce (spodní panel) --- */
+const plural=(n,u)=>{const f={'plátek':['plátek','plátky','plátků'],'kus':['kus','kusy','kusů'],'lžíce':['lžíce','lžíce','lžic'],'lžička':['lžička','lžičky','lžiček'],'odměrka':['odměrka','odměrky','odměrek']}[u]||[u,u,u];return n===1?f[0]:n<5?f[1]:f[2];};
+function openSheet(i){const p=S.prod[i],ug=p.un&&p.cnt&&p.pkg?p.pkg/p.cnt:0,ch=[];
+ if(ug)for(let n=1;n<=6;n++)ch.push([n+' '+plural(n,p.un),n*ug,n+' '+plural(n,p.un)]);
+ if(p.pkg)[[.25,'¼'],[.5,'½'],[1,'1'],[1.5,'1½'],[2,'2']].forEach(([m,l])=>ch.push([l+' balení',p.pkg*m,l+' balení']));
+ if(!ch.length)[50,100,150,200].forEach(g=>ch.push([g+' g',g,'']));
+ showSheet(p,ch,'Kolik sníš? '+(p.pkg?'Balení má '+fmt(p.pkg)+' g'+(ug?', 1 '+p.un+' ≈ '+fmt(ug)+' g':'')+'.':''));}
+function openSized(f){showSheet({n:f.n,k:f.k,p:f.p,t:f.t,c:f.c},f.sz.map(([l,g])=>[l+' ('+g+' g)',g,l]),'Jak velký byl? Hodnoty jsou pro jedlou část bez slupky.',1);}
+function showSheet(p,ch,info,pre=0){SH={p,ch,g:ch[pre][1],lab:ch[pre][2]};
+ $('shT').textContent=p.n;$('shI').textContent=info;
+ $('shC').innerHTML=ch.map((c,j)=>`<button type="button" data-j="${j}" aria-pressed="${j===pre}">${esc(c[0])}</button>`).join('');
+ $('shG').value=Math.round(SH.g);shR();$('sheet').classList.remove('hide');}
+const shR=()=>{$('shR').textContent=fmt(SH.p.k*SH.g/100)+' kcal · '+fmt(SH.p.p*SH.g/100,1)+' g bílkovin';};
+function sheetOk(){if(!(SH.g>0))return;const p=SH.p,g=SH.g,u=(SH.lab?SH.lab+' · ':'')+fmt(g)+' g';
+ $('sheet').classList.add('hide');
+ addLog({n:p.n,u,k:Math.round(p.k*g/100),p:Math.round(p.p*g/10)/10,t:Math.round((p.t||0)*g/10)/10,c:Math.round((p.c||0)*g/10)/10});}
+function foodClick(e){const b=e.target.closest('button[data-i]');if(!b)return;const f=allFoods()[b.dataset.i];if(!f)return;
+ if(f.sz)return openSized(f);
+ if(f.per)return openSheet(f.pi);
+ addLog({n:f.n,u:f.u,k:f.k,p:f.p,t:f.t,c:f.c});}
+
+/* --- rychlé zadání nové potraviny --- */
+function openQuick(){
+ const q=$('foodFilter').value.replace(/\s+/g,' ').trim();
+ ['qfN','qfK','qfP','qfF','qfS','qfG'].forEach(id=>$(id).value='');
+ $('qfN').value=q?q[0].toLocaleUpperCase('cs')+q.slice(1):'';
+ $('qfOnce').textContent=DAY===TODAY?'Zapsat jen dnes':'Zapsat jen do '+dLabel(DAY);
+ $('qfMsg').classList.add('hide');qfPreview();
+ $('qfSheet').classList.remove('hide');
+ setTimeout(()=>$(q?'qfK':'qfN').focus(),60);
+}
+function qfRead(){const v=id=>{const n=num(id);return n>=0?n:0;},g=num('qfG');
+ return{n:$('qfN').value.replace(/\s+/g,' ').trim(),k:num('qfK'),p:v('qfP'),t:v('qfF'),c:v('qfS'),g:g>0?g:0};}
+function qfPreview(){const q=qfRead(),g=q.g||100;
+ $('qfR').textContent=q.k>=0?fmt(g)+' g = '+fmt(q.k*g/100)+' kcal · '+fmt(q.p*g/100,1)+' g bílkovin':'';}
+function qfAdd(toList){
+ const q=qfRead(),msg=t=>{$('qfMsg').textContent=t;$('qfMsg').classList.remove('hide');};
+ if(!q.n){msg('Doplň název jídla.');$('qfN').focus();return;}
+ if(!(q.k>=0)){msg('Doplň kalorie na 100 g (např. 320).');$('qfK').focus();return;}
+ const g=q.g||100;
+ if(toList){S.prod.push({n:q.n,k:q.k,p:q.p,t:q.t,c:q.c,pkg:q.g,un:q.g?'kus':'',cnt:q.g?1:0});S.hidden=S.hidden.filter(x=>x!==q.n);prods();}
+ $('qfSheet').classList.add('hide');$('foodFilter').value='';
+ const entry=addLog({n:q.n,u:(toList&&q.g?'1 kus · ':'')+fmt(g)+' g',k:Math.round(q.k*g/100),p:Math.round(q.p*g/10)/10,t:Math.round(q.t*g/10)/10,c:Math.round(q.c*g/10)/10});
+ undoAdd(entry,(toList?'Uloženo a zapsáno: ':'Zapsáno: ')+q.n);
+}
+
+/* =====================================================================
+   PŘEHLED – období, grafy, kalendář, souvislosti
+   ===================================================================== */
 function pdays(p,off){const t=pd(TODAY);
  if(p==='d'){t.setDate(t.getDate()-off);const k=ymd(t);return{days:[k],lbl:off===0?'Dnes':dLabel(k)};}
  if(p==='w'||p==='m'){const len=p==='w'?7:28,m=pd(weekDays()[0]);m.setDate(m.getDate()-(len-7)-off*len);const days=[];for(let i=0;i<len;i++){const d=new Date(m);d.setDate(m.getDate()+i);days.push(ymd(d));}
@@ -683,63 +956,57 @@ function pdays(p,off){const t=pd(TODAY);
  const months=[];for(let i=11;i>=0;i--)months.push(new Date(t.getFullYear(),t.getMonth()-off*12-i,1));
  return{months,lbl:MN[months[0].getMonth()]+' '+months[0].getFullYear()+' – '+MN[months[11].getMonth()]+' '+months[11].getFullYear()};}
 function monthDays(m){const r=[],d=new Date(m);while(d.getMonth()===m.getMonth()){const k=ymd(d);if(k<=TODAY)r.push(k);d.setDate(d.getDate()+1);}return r;}
-const SLH={3:3.5,4:4.5,5:5.5,6:6.5,7:7.5},SLT={3:'pod 4 h',4:'4–5 h',5:'5–6 h',6:'6–7 h',7:'7 h a víc'};
-const slH=v=>v==null?null:String(v)[0]==='h'?parseFloat(String(v).slice(1)):SLH[v]??null;
-const slK=v=>{if(v==null)return null;if(String(v)[0]!=='h')return Number(v);const h=slH(v);return h<4?3:h<5?4:h<6?5:h<7?6:7;};
-const slL=v=>v==null?'–':String(v)[0]==='h'?fmt(slH(v),1)+' h':SLT[v];
-function daySum(d){const t=dayTot(d),g=(S.gar||{})[d]||{},sl=S.sleep[d];const row=(l,v)=>`<span>${l}</span><b>${v}</b>`;
- return `<div class="dsum">${row('Snědeno',t.n?fmt(t.k)+' / '+fmt(R.k)+' kcal':'nic zapsáno')}${row('Bílkoviny',t.n?fmt(t.p)+' / '+fmt(R.p)+' g':'–')}${g.kc&&t.n?row('Bilance proti hodinkám',(t.k-gCorr(g.kc)>0?'+':'−')+fmt(Math.abs(t.k-gCorr(g.kc)))+' kcal'):''}${row('Spáleno (hodinky)',g.kc?fmt(g.kc)+' kcal':'–')}${row('Kroky',g.st?fmt(g.st):'–')}${row('Spánek',sl?slL(sl):'–')}</div>`;}
-let HO=0;
-function hist(){if(!['d','w','m','y'].includes(S.hp))S.hp='w';const P=pdays(S.hp,HO);$('hLbl').textContent=P.lbl;$('hNext').disabled=HO<=0;
+const balTxt=(k,kc)=>{const b=k-gCorr(kc);return (b>0?'+':'−')+fmt(Math.abs(b));};
+function daySum(d){const t=dayTot(d),g=S.gar[d]||{},sl=S.sleep[d],row=(l,v)=>`<span>${l}</span><b>${v}</b>`;
+ return `<div class="dsum">${row('Snědeno',t.n?fmt(t.k)+' / '+fmt(R.k)+' kcal':'nic zapsáno')}${row('Bílkoviny',t.n?fmt(t.p)+' / '+fmt(R.p)+' g':'–')}${g.kc&&t.n?row('Bilance proti hodinkám',balTxt(t.k,g.kc)+' kcal'):''}${row('Spáleno (hodinky)',g.kc?fmt(g.kc)+' kcal':'–')}${row('Kroky',g.st?fmt(g.st):'–')}${row('Spánek',sl?slL(sl):'–')}</div>`;}
+function hist(){
+ const P=pdays(S.hp,HO),isD=S.hp==='d';$('hLbl').textContent=P.lbl;$('hNext').disabled=HO<=0;
  let items,got;
- if(S.hp==='y'){const all=[];items=P.months.map(m=>{const ds=monthDays(m).map(d=>({d,...dayTot(d)})).filter(x=>x.n);all.push(...ds);const n=ds.length;return{d:ymd(m),lab:MN[m.getMonth()],n,k:n?ds.reduce((a,x)=>a+x.k,0)/n:0,p:n?ds.reduce((a,x)=>a+x.p,0)/n:0};});got=all;}
+ if(S.hp==='y'){got=[];items=P.months.map(m=>{const ds=monthDays(m).map(d=>({d,...dayTot(d)})).filter(x=>x.n);got.push(...ds);const n=ds.length;return{d:ymd(m),lab:MN[m.getMonth()],n,k:n?sum(ds,x=>x.k)/n:0,p:n?sum(ds,x=>x.p)/n:0};});}
  else{items=P.days.map(d=>({d,...dayTot(d)}));got=items.filter(x=>x.n);}
- const isD=S.hp==='d';$('hCharts').classList.toggle('hide',isD);$('hDay').classList.toggle('hide',!isD);
- if(isD)$('hDay').innerHTML=daySum(P.days[0])+`<button class="ghost mt" id="hOpen" style="min-height:40px">Otevřít den nahoře</button>`;
- const avg=f=>got.length?got.reduce((a,x)=>a+x[f],0)/got.length:0;
+ $('hCharts').classList.toggle('hide',isD);$('hDay').classList.toggle('hide',!isD);$('hStats').classList.toggle('hide',isD);
+ if(isD)$('hDay').innerHTML=daySum(P.days[0])+'<button type="button" class="ghost mt" id="hOpen" style="min-height:40px">Otevřít den nahoře</button>';
+ const avg=f=>got.length?sum(got,x=>x[f])/got.length:0;
  const ok=got.filter(x=>x.k<=R.k+100).length,pok=got.filter(x=>x.p>=R.p*.95).length;
- $('hStats').classList.toggle('hide',isD);
  $('hStats').innerHTML=[[got.length?fmt(avg('k'))+' kcal':'–','průměr za den'],[got.length?fmt(avg('p'))+' g':'–','bílkovin průměrně (cíl '+fmt(R.p)+' g)'],[ok+' z '+got.length,'dní v cíli kalorií'],[pok+' z '+got.length,'dní s dost bílkovinami']].map(s=>`<div class="stat"><div class="num">${s[0]}</div><div class="mute small">${s[1]}</div></div>`).join('');
  const st=pd(weekDays()[0]);st.setDate(st.getDate()-28);let c='';
  for(let i=0;i<35;i++){const d=new Date(st);d.setDate(st.getDate()+i);const ds=ymd(d),t=dayTot(ds);
-  c+=`<button data-day="${ds}" class="${t.n?'':'e'}${ds===DAY?' sel':''}" style="${t.n?'background:'+(t.k>R.k+100?'var(--warn)':'var(--acc)'):''}" ${ds>TODAY?'disabled':''} aria-label="${ds}">${d.getDate()}${t.n&&t.p>=R.p*.95?'<i></i>':''}</button>`;}
+  c+=`<button type="button" data-day="${ds}" class="${t.n?'':'e'}${ds===DAY?' sel':''}"${t.n?` style="background:${t.k>R.k+100?'var(--warn)':'var(--acc)'}"`:''} ${ds>TODAY?'disabled':''} aria-label="${ds}">${d.getDate()}${t.n&&t.p>=R.p*.95?'<i></i>':''}</button>`;}
  $('hCal').innerHTML=c;
  const all=isD?[]:got.map(x=>x.d).sort().reverse();
- $('hList').innerHTML=all.length?all.map(d=>{const t=dayTot(d);return `<li style="padding:0"><button class="hrow" data-day="${d}"><span>${dLabel(d)}${d===TODAY?' · dnes':''}</span><span><b style="color:${t.k>R.k+100?'var(--warn)':'var(--ink)'}">${fmt(t.k)} kcal</b> <span class="mute small">· ${fmt(t.p)} g${(S.gar||{})[d]&&S.gar[d].kc?' · bilance '+(t.k-gCorr(S.gar[d].kc)>0?'+':'−')+fmt(Math.abs(t.k-gCorr(S.gar[d].kc))):''}</span></span></button></li>`;}).join(''):'<li class="mute">'+(isD?'Den vidíš nahoře v souhrnu.':'V tomhle období nic zapsáno.')+'</li>';
- H=items;hdraw();cmp();}
-$('hPrev').addEventListener('click',()=>{HO++;CSEL=null;hist();});$('hNext').addEventListener('click',()=>{if(HO>0)HO--;CSEL=null;hist();});
-$('hDay').addEventListener('click',e=>{if(e.target.id!=='hOpen')return;DAY=pdays('d',HO).days[0];day();SDAY=DAY;sleep();location.hash='#jidlo';scrollTo({top:0,behavior:'smooth'});});
-let H=[];const hs=$('hChart'),hps=$('hPChart');
-function hbars(svg,key,target,colorFn,ticks,tl){const W=svg.clientWidth,Ht=svg.clientHeight;if(!W||!H.length)return;
- const pad={l:36,r:8,t:12,b:24},mx=Math.max(target*1.3,...H.map(x=>x[key]));const n=H.length,bw=(W-pad.l-pad.r)/n;
+ $('hList').innerHTML=all.length?all.map(d=>{const t=dayTot(d),g=S.gar[d];return `<li class="hli"><button type="button" class="hrow" data-day="${d}"><span>${dLabel(d)}${d===TODAY?' · dnes':''}</span><span><b style="color:${t.k>R.k+100?'var(--warn)':'var(--ink)'}">${fmt(t.k)} kcal</b> <span class="mute small">· ${fmt(t.p)} g${g&&g.kc?' · bilance '+balTxt(t.k,g.kc):''}</span></span></button></li>`;}).join('')
+  :'<li class="mute">'+(isD?'Den vidíš nahoře v souhrnu.':'V tomhle období nic zapsáno.')+'</li>';
+ H=items;hdraw();cmp();
+}
+const hs=$('hChart'),hps=$('hPChart'),cs=$('cChart');
+function hbars(el,key,target,colorFn,ticks,tl){const W=el.clientWidth,Ht=el.clientHeight;if(!W||!H.length)return;
+ const pad={l:36,r:8,t:12,b:24},mx=Math.max(target*1.3,...H.map(x=>x[key])),n=H.length,bw=(W-pad.l-pad.r)/n;
  const Y=v=>pad.t+(1-v/mx)*(Ht-pad.t-pad.b);let g='';
  ticks.filter(v=>v<=mx).forEach(v=>{g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${tl(v)}</text>`;});
- const dn=['ne','po','út','st','čt','pá','so'],step=n<=7?1:n<=28?7:5;
+ const step=n<=7?1:n<=28?7:5;
  H.forEach((x,i)=>{const X=pad.l+i*bw+bw*.15,w=Math.max(1,bw*.7);
-  if(x.n)g+=`<rect x="${X}" y="${Y(x[key])}" width="${w}" height="${Math.max(2,Y(0)-Y(x[key]))}" rx="${Math.min(6,w/3)}" fill="${colorFn(x)}" opacity="${x.d===DAY?1:.85}"/>`;
-  else g+=`<rect x="${X}" y="${Y(0)-3}" width="${w}" height="3" rx="1.5" fill="var(--line)"/>`;
-  const lab=x.lab!=null?x.lab:n<=7?dn[pd(x.d).getDay()]:(i%step===0?pd(x.d).getDate()+'.'+(pd(x.d).getMonth()+1)+'.':'');
+  g+=x.n?`<rect x="${X}" y="${Y(x[key])}" width="${w}" height="${Math.max(2,Y(0)-Y(x[key]))}" rx="${Math.min(6,w/3)}" fill="${colorFn(x)}" opacity="${x.d===DAY?1:.85}"/>`
+   :`<rect x="${X}" y="${Y(0)-3}" width="${w}" height="3" rx="1.5" fill="var(--line)"/>`;
+  const lab=x.lab!=null?x.lab:n<=7?DN[pd(x.d).getDay()]:(i%step===0?pd(x.d).getDate()+'.'+(pd(x.d).getMonth()+1)+'.':'');
   if(lab)g+=`<text x="${X+w/2}" y="${Ht-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${lab}</text>`;});
  g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(target)}" y2="${Y(target)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".6"/>`;
- svg.innerHTML=g;}
-function hdraw(){hbars(hs,'k',R.k,x=>x.k>R.k+100?'var(--warn)':'var(--acc)',[0,1000,2000,3000,4000],v=>v?v/1000+'k':0);
+ el.innerHTML=g;}
+function hdraw(){
+ hbars(hs,'k',R.k,x=>x.k>R.k+100?'var(--warn)':'var(--acc)',[0,1000,2000,3000,4000],v=>v?v/1000+'k':0);
  hbars(hps,'p',R.p,x=>x.p>=R.p*.95?'var(--ok)':'var(--acc)',[0,50,100,150,200,250],v=>v);}
-const hro=new ResizeObserver(hdraw);hro.observe(hs);hro.observe(hps);
-$('hCal').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(!b||b.disabled)return;DAY=b.dataset.day;day();SDAY=DAY;sleep();location.hash='#jidlo';scrollTo({top:0,behavior:'smooth'});});
 
-/* Souvislosti */
+/* Souvislosti: [klíč, popis, barva, hodnota pro den, formát] */
 const SER=[['sp','Spánek','#af52de',d=>slH(S.sleep[d]),v=>fmt(v,1)+' h'],
- ['jid','Snědeno','var(--acc)',d=>{const t=dayTot(d);return t.n?t.k:null},v=>fmt(v)+' kcal'],
- ['spa','Spáleno (hodinky)','var(--warn)',d=>{const g=(S.gar||{})[d];return g&&g.kc?g.kc:null},v=>fmt(v)+' kcal'],
- ['kro','Kroky','var(--ok)',d=>{const g=(S.gar||{})[d];return g&&g.st?g.st:null},v=>fmt(v)],
- ['bil','Bílkoviny','#ff2d55',d=>{const t=dayTot(d);return t.n?t.p:null},v=>fmt(v)+' g']];
-let CD=[],CSEL=null,CO=0;const cs=$('cChart');
-const cval=(x,c)=>{const v=c.days.map(x[3]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
-function cmp(){if(!Array.isArray(S.cs))S.cs=['sp','jid','spa'];
- $('cSer').innerHTML=SER.map(x=>`<button data-k="${x[0]}" aria-pressed="${S.cs.includes(x[0])}"><i style="background:${x[2]}"></i>${x[1]}</button>`).join('');
- const P=pdays(S.hp,HO);$('cLbl').textContent=P.lbl;
+ ['jid','Snědeno','var(--acc)',d=>{const t=dayTot(d);return t.n?t.k:null;},v=>fmt(v)+' kcal'],
+ ['spa','Spáleno (hodinky)','var(--warn)',d=>{const g=S.gar[d];return g&&g.kc?g.kc:null;},v=>fmt(v)+' kcal'],
+ ['kro','Kroky','var(--ok)',d=>{const g=S.gar[d];return g&&g.st?g.st:null;},v=>fmt(v)],
+ ['bil','Bílkoviny','#ff2d55',d=>{const t=dayTot(d);return t.n?t.p:null;},v=>fmt(v)+' g']];
+const cval=(x,c)=>{const v=c.days.map(x[3]).filter(v=>v!=null);return v.length?sum(v,y=>y)/v.length:null;};
+function cmp(){
+ $('cSer').innerHTML=SER.map(x=>`<button type="button" data-k="${x[0]}" aria-pressed="${S.cs.includes(x[0])}"><i style="background:${x[2]}"></i>${x[1]}</button>`).join('');
+ const P=pdays(S.hp,HO),isD=S.hp==='d';
  CD=S.hp==='y'?P.months.map(m=>({key:ymd(m),lab:MN[m.getMonth()],days:monthDays(m)})):P.days.map(d=>({key:d,days:[d]}));
- const isD=S.hp==='d';$('pS').classList.toggle('hide',isD);$('pK').classList.toggle('hide',isD);
+ $('cardCtx').classList.toggle('hide',isD);$('cardKcal').classList.toggle('hide',isD);
  if(isD){CSEL=0;cinfo();}else if(CSEL==null||CSEL>=CD.length){CSEL=null;$('cInfo').textContent='Ťukni na den v grafu.';}else cinfo();
  cdraw();}
 function cdraw(){const W=cs.clientWidth;if(!W||!CD.length||S.hp==='d')return;
@@ -749,76 +1016,55 @@ function cdraw(){const W=cs.clientWidth;if(!W||!CD.length||S.hp==='d')return;
  if(CSEL!=null&&CSEL<n)g+=`<rect x="${X(CSEL)}" y="0" width="${bw}" height="${Ht-axis}" rx="6" fill="var(--fill)"/>`;
  if(!rows.length)g+=`<text x="${W/2}" y="40" text-anchor="middle" font-size="13" fill="var(--mute)">Vyber nahoře, co chceš vidět.</text>`;
  rows.forEach((x,r)=>{const y0=top+r*bandH,vals=CD.map(c=>cval(x,c)),ok=vals.filter(v=>v!=null);
-  const hi=x[0]==='sp'?Math.max(8,...ok):Math.max(1,...ok),avg=ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null;
+  const hi=x[0]==='sp'?Math.max(8,...ok):Math.max(1,...ok),avg=ok.length?sum(ok,v=>v)/ok.length:null;
   g+=`<text x="${pad.l}" y="${y0+14}" font-size="13" font-weight="600" fill="var(--ink)">${x[1]}</text><text x="${W-pad.r}" y="${y0+14}" text-anchor="end" font-size="12" fill="var(--mute)">${avg==null?'bez dat':'průměr '+x[4](x[0]==='sp'?Math.round(avg*10)/10:avg)}</text>`;
   const by=y0+22,bh=bandH-30;g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${by+bh}" y2="${by+bh}" stroke="var(--line)"/>`;
   vals.forEach((v,i)=>{const w=Math.max(2,bw*.66),xx=X(i)+(bw-w)/2;
    if(v==null){g+=`<rect x="${xx}" y="${by+bh-3}" width="${w}" height="3" rx="1.5" fill="var(--line)"/>`;return;}
    const h=Math.max(3,bh*v/hi);let col=x[2];
-   if(x[0]==='sp'){const k=v<4?3:v<5?4:v<6?5:v<7?6:7;col=TIPS[k][0];}
+   if(x[0]==='sp')col=SLEEP_COL[slBand(v)];
    if(x[0]==='jid'&&v>R.k+100)col='var(--bad)';
-
    g+=`<rect x="${xx}" y="${by+bh-h}" width="${w}" height="${h}" rx="${Math.min(4,w/3)}" fill="${col}" opacity="${CSEL==null||CSEL===i?1:.45}"/>`;});
   if(x[0]==='jid'||x[0]==='bil'){const t=x[0]==='jid'?R.k:R.p;if(t<=hi)g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${by+bh-bh*t/hi}" y2="${by+bh-bh*t/hi}" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".5"/>`;}});
- const dn=['ne','po','út','st','čt','pá','so'],step=n<=7?1:n<=12?2:7;
- CD.forEach((c,i)=>{if(i%step)return;const t=c.lab!=null?c.lab:n<=7?dn[pd(c.key).getDay()]:pd(c.key).getDate()+'.'+(pd(c.key).getMonth()+1)+'.';g+=`<text x="${X(i)+bw/2}" y="${Ht-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${t}</text>`;});
+ const step=n<=7?1:n<=12?2:7;
+ CD.forEach((c,i)=>{if(i%step)return;const t=c.lab!=null?c.lab:n<=7?DN[pd(c.key).getDay()]:pd(c.key).getDate()+'.'+(pd(c.key).getMonth()+1)+'.';g+=`<text x="${X(i)+bw/2}" y="${Ht-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${t}</text>`;});
  cs.setAttribute('height',Ht);cs.innerHTML=g;}
 function cinfo(){if(CSEL==null)return;const c=CD[CSEL];if(!c)return;
  const parts=SER.filter(x=>S.cs.includes(x[0])).map(x=>{const v=cval(x,c);return `<span style="color:${x[2]}">●</span> ${x[1]}${c.lab!=null?' (průměr)':''}: <b>${v==null?'–':x[4](x[0]==='sp'&&c.lab!=null?Math.round(v*10)/10:v)}</b>`;});
  $('cInfo').innerHTML=`<b>${c.lab!=null?MN[pd(c.key).getMonth()]+' '+pd(c.key).getFullYear():dLabel(c.key)}</b><br>`+(parts.length?parts.join('<br>'):'Vyber nahoře aspoň jeden údaj.');}
-$('cSer').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;S.cs=S.cs.includes(k)?S.cs.filter(x=>x!==k):S.cs.concat(k);cmp();save();});
-cs.addEventListener('click',e=>{const r=cs.getBoundingClientRect(),n=CD.length;if(!n)return;const i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left-8)/((r.width-16)/n))));CSEL=CSEL===i?null:i;cdraw();if(CSEL==null)$('cInfo').textContent='Ťukni na den v grafu.';else cinfo();});
-$('cPrev').addEventListener('click',()=>{CO++;CSEL=null;cmp();});$('cNext').addEventListener('click',()=>{if(CO>0)CO--;CSEL=null;cmp();});
-new ResizeObserver(cdraw).observe(cs);
-$('hList').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(!b)return;DAY=b.dataset.day;day();SDAY=DAY;sleep();location.hash='#jidlo';scrollTo({top:0,behavior:'smooth'});});
-const popLast=()=>{const L=S.log[DAY]||[];if(!L.length)return;L.pop();day();save();};
-$('foods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=allFoods()[b.dataset.i];if(f.sz){openSized(f);return;}if(f.per){openSheet(f.pi);return;}(S.log[DAY]=S.log[DAY]||[]).push({n:f.n,u:f.u,k:f.k,p:f.p,t:f.t,c:f.c});day();save();toast('Přidáno: '+f.n+' '+f.u);});
 
-$('dList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q!=null){const it=S.log[DAY][Number(b.dataset.q)];it.m=Math.max(.5,Math.min(10,(it.m||1)+Number(b.dataset.d)));day();save();return;}const idx=Number(b.dataset.r),rem=S.log[DAY].splice(idx,1)[0];day();save();showUndo('Odebráno: '+rem.n,()=>{S.log[DAY].splice(idx,0,rem);day();save();});});
-$('dLast').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q!=null){const it=S.log[DAY][Number(b.dataset.q)];it.m=Math.max(.5,Math.min(10,(it.m||1)+Number(b.dataset.d)));day();save();return;}const idx=Number(b.dataset.r),rem=S.log[DAY].splice(idx,1)[0];day();save();showUndo('Odebráno: '+rem.n,()=>{S.log[DAY].splice(idx,0,rem);day();save();});});
-const plural=(n,u)=>{const f={'plátek':['plátek','plátky','plátků'],'kus':['kus','kusy','kusů'],'lžíce':['lžíce','lžíce','lžic'],'lžička':['lžička','lžičky','lžiček'],'odměrka':['odměrka','odměrky','odměrek']}[u]||[u,u,u];return n===1?f[0]:n<5?f[1]:f[2];};
-let SH=null;
-function openSheet(i){const p=S.prod[i];const ug=p.un&&p.cnt&&p.pkg?p.pkg/p.cnt:0;const ch=[];
- if(ug)for(let n=1;n<=6;n++)ch.push([n+' '+plural(n,p.un),n*ug,n+' '+plural(n,p.un)]);
- if(p.pkg)[[.25,'¼'],[.5,'½'],[1,'1'],[1.5,'1½'],[2,'2']].forEach(([m,l])=>ch.push([l+' balení',p.pkg*m,l+' balení']));
- if(!ch.length)[50,100,150,200].forEach(g=>ch.push([g+' g',g,'']));
- showSheet(p,ch,'Kolik sníš? '+(p.pkg?'Balení má '+fmt(p.pkg)+' g'+(ug?', 1 '+p.un+' ≈ '+fmt(ug)+' g':'')+'.':''));}
-function openSized(f){const p={n:f.n,k:f.k,p:f.p,t:f.t,c:f.c};const ch=f.sz.map(([l,g])=>[l+' ('+g+' g)',g,l]);showSheet(p,ch,'Jak velký byl? Hodnoty jsou pro jedlou část bez slupky.',1);}
-function showSheet(p,ch,info,pre=0){SH={p,ch,g:ch[pre][1],lab:ch[pre][2]};
- $('shT').textContent=p.n;$('shI').textContent=info;
- $('shC').innerHTML=ch.map((c,j)=>`<button data-j="${j}" aria-pressed="${j===pre}">${esc(c[0])}</button>`).join('');
- $('shG').value=Math.round(SH.g);shR();$('sheet').classList.remove('hide');}
-const shR=()=>{$('shR').textContent=fmt(SH.p.k*SH.g/100)+' kcal · '+fmt(SH.p.p*SH.g/100,1)+' g bílkovin';};
-$('shC').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=SH.ch[b.dataset.j];SH.g=c[1];SH.lab=c[2];$('shG').value=Math.round(c[1]);
- $('shC').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));shR();});
-$('shG').addEventListener('input',()=>{SH.g=num('shG')||0;SH.lab='';$('shC').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));shR();});
-$('shX').addEventListener('click',()=>$('sheet').classList.add('hide'));
-$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').classList.add('hide');});
-$('shOk').addEventListener('click',()=>{if(!(SH.g>0))return;const p=SH.p,u=(SH.lab?SH.lab+' · ':'')+fmt(SH.g)+' g';
- (S.log[DAY]=S.log[DAY]||[]).push({n:p.n,u,k:Math.round(p.k*SH.g/100),p:Math.round(p.p*SH.g/10)/10,t:Math.round((p.t||0)*SH.g/10)/10,c:Math.round((p.c||0)*SH.g/10)/10});
- $('sheet').classList.add('hide');day();save();toast('Přidáno: '+p.n+' '+u);});
-S.prod.forEach(p=>{if(p.g&&!p.pkg){p.pkg=p.g;delete p.g;}});
+/* =====================================================================
+   NÁKUP A MOJE PRODUKTY
+   ===================================================================== */
+function shop(){$('shop').innerHTML=SHOP.map((s,i)=>`<label><input type="checkbox" data-i="${i}" ${S.shop[i]?'checked':''}><span><b>${s[0]}</b> · ${s[1]}</span><span class="de">${s[2]}</span></label>`).join('')+
+ S.shopX.map((s,i)=>`<label><input type="checkbox" data-i="x${i}" ${S.shop['x'+i]?'checked':''}><span><b>${esc(s)}</b></span><button type="button" class="x" data-rx="${i}" aria-label="Smazat">×</button></label>`).join('');}
+function shopRemove(i){S.shopX.splice(i,1);const ns={};
+ for(const k in S.shop){if(k[0]!=='x'){ns[k]=S.shop[k];continue;}const j=Number(k.slice(1));if(j<i)ns[k]=S.shop[k];else if(j>i)ns['x'+(j-1)]=S.shop[k];}
+ S.shop=ns;shop();save();}
+
 function prods(){
- $('pTab').innerHTML=S.prod.length?S.prod.map((p,i)=>`<tr><td style="overflow-wrap:break-word">${esc(p.n)}<div class="mute small">${p.pkg?'balení '+fmt(p.pkg)+' g':''}${p.un&&p.cnt?', '+p.cnt+' '+plural(p.cnt,p.un):''}</div><div style="display:flex;gap:8px;margin-top:6px"><button class="ghost" data-shop="${i}" style="min-height:36px;padding:4px 12px;white-space:nowrap">Do nákupu</button><button class="x" data-del="${i}" aria-label="Smazat">×</button></div></td><td style="vertical-align:top">${fmt(p.k)}</td><td style="vertical-align:top">${fmt(p.p,1)}</td></tr>`).join(''):'<tr><td class="mute" colspan="3">Zatím nic. Vyfoť první etiketu.</td></tr>';}
-const pf=()=>{const k=num('pK'),p=num('pP'),g=num('pG'),c=num('pCnt'),u=$('pU').value;$('pCntL').classList.toggle('hide',!u);
+ $('pTab').innerHTML=S.prod.length?S.prod.map((p,i)=>`<tr><td class="pn">${esc(p.n)}<div class="mute small">${p.pkg?'balení '+fmt(p.pkg)+' g':''}${p.un&&p.cnt?', '+p.cnt+' '+plural(p.cnt,p.un):''}</div><div class="p-acts"><button type="button" class="ghost sm" data-shop="${i}">Do nákupu</button><button type="button" class="ghost sm" data-edit="${i}">Upravit</button><button type="button" class="x" data-del="${i}" aria-label="Smazat">×</button></div></td><td class="top">${fmt(p.k)}</td><td class="top">${fmt(p.p,1)}</td></tr>`).join('')
+  :'<tr><td class="mute" colspan="3">Zatím nic. Vyfoť první etiketu.</td></tr>';}
+function pf(){const k=num('pK'),p=num('pP'),g=num('pG'),c=num('pCnt'),u=$('pU').value;$('pCntL').classList.toggle('hide',!u);
  let t=k>=0&&g>0?'Celé balení = '+fmt(k*g/100)+' kcal a '+fmt((p||0)*g/100,1)+' g bílkovin.':'';
  if(u&&c>0&&g>0)t+=' 1 '+u+' ≈ '+fmt(g/c)+' g = '+fmt(k*g/c/100)+' kcal.';
- $('pCalc').textContent=t+' Kolik sníš, vybereš vždycky až při zapsání.';};
-['pK','pP','pG','pCnt'].forEach(i=>$(i).addEventListener('input',pf));$('pU').addEventListener('change',pf);
-const openForm=(d)=>{$('pN').value=d.n||'';$('pK').value=d.k??'';$('pP').value=d.p??'';$('pT').value=d.t??'';$('pS').value=d.s??'';$('pG').value=d.g||'';$('pU').value=d.u||'';$('pCnt').value=d.c||'';$('pForm').classList.remove('hide');pf();};
-$('pManual').addEventListener('click',()=>openForm({}));
-$('pCancel').addEventListener('click',()=>$('pForm').classList.add('hide'));
-const saveProd=eat=>{const n=$('pN').value.trim(),k=num('pK'),p=num('pP')||0,pkg=num('pG')||0,un=$('pU').value,cnt=num('pCnt')||0;if(!n||!(k>=0)){$('phMsg').textContent='Doplň název a kalorie.';return;}
- S.prod.push({n,k,p,t:num('pT')||0,c:num('pS')||0,pkg,un,cnt:un?cnt:0});
- $('pForm').classList.add('hide');$('phMsg').textContent='Uloženo.';prods();day();save();if(eat)openSheet(S.prod.length-1);};
-$('pSave').addEventListener('click',()=>saveProd(false));$('pSaveEat').addEventListener('click',()=>saveProd(true));
-$('pTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.del!=null){S.prod.splice(Number(b.dataset.del),1);prods();day();save();}
- if(b.dataset.shop!=null){S.shopX.push(S.prod[Number(b.dataset.shop)].n);shop();save();b.textContent='Přidáno';}});
-let SAMPLE=null;
-if(window.claude&&claude.use)claude.use('sample').then(s=>{SAMPLE=s;}).catch(()=>{});
+ $('pCalc').textContent=t+' Kolik sníš, vybereš vždycky až při zapsání.';}
+let editIdx=-1;
+function openForm(d,idx){editIdx=idx>=0?idx:-1;$('pN').value=d.n||'';$('pK').value=d.k??'';$('pP').value=d.p??'';$('pT').value=d.t??'';$('pS').value=d.s??'';$('pG').value=d.g||'';$('pU').value=d.u||'';$('pCnt').value=d.c||'';$('pForm').classList.remove('hide');pf();}
+function saveProd(eat){
+ const n=$('pN').value.replace(/\s+/g,' ').trim(),k=num('pK'),p=num('pP'),t=num('pT'),c=num('pS'),pkg=num('pG'),cnt=num('pCnt'),un=$('pU').value;
+ if(!n){$('phMsg').textContent='Doplň název.';$('pN').focus();return;}
+ if(!(k>=0)){$('phMsg').textContent='Doplň kalorie na 100 g.';$('pK').focus();return;}
+ const z=v=>v>0?v:0;
+ const item={n,k,p:z(p),t:z(t),c:z(c),pkg:z(pkg),un,cnt:un?z(cnt):0};
+ let idx;
+ if(editIdx>=0&&S.prod[editIdx]){idx=editIdx;S.prod[idx]=Object.assign({},S.prod[idx],item);}else{S.prod.push(item);idx=S.prod.length-1;}
+ editIdx=-1;
+ S.hidden=S.hidden.filter(x=>x!==n);
+ $('pForm').classList.add('hide');$('phMsg').textContent='Uloženo.';prods();day();save();
+ if(eat)openSheet(idx);}
 async function shrink(file){const img=await createImageBitmap(file);const sc=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.85));}
-$('ph').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+async function readLabel(e){const f=e.target.files[0];e.target.value='';if(!f)return;
  if(!SAMPLE){$('phMsg').textContent='Čtení fotek tu teď nejde, zadej hodnoty ručně.';openForm({});return;}
  $('phMsg').textContent='Čtu etiketu…';
  try{const blob=await shrink(f);
@@ -826,673 +1072,250 @@ $('ph').addEventListener('change',async e=>{const f=e.target.files[0];e.target.v
   let v;try{v=await SAMPLE.json(q,{images:[blob]});}catch(err){if(err&&err.code==='not_granted')throw err;const r=await SAMPLE(q,{images:[blob]});v=JSON.parse(r.text.slice(r.text.indexOf('{'),r.text.lastIndexOf('}')+1));}
   if(!v||v.chyba){$('phMsg').textContent='Nepovedlo se přečíst: '+((v&&v.chyba)||'zkus ostřejší fotku')+'.';openForm({});return;}
   const un=['plátek','kus'].includes(v.jednotka)?v.jednotka:'';
-  openForm({n:String(v.nazev||'').slice(0,40),k:Number(v.kcal100),p:Number(v.bilkoviny100),t:Number(v.tuky100),s:Number(v.cukry100),g:Number(v.baleni_g)||'',u:un,c:un?Number(v.pocet_v_baleni)||'':''});
+  openForm({n:String(v.nazev||'').slice(0,40),k:toNum(v.kcal100),p:toNum(v.bilkoviny100),t:toNum(v.tuky100),s:toNum(v.cukry100),g:toNum(v.baleni_g)||'',u:un,c:un?toNum(v.pocet_v_baleni)||'':''});
   $('phMsg').textContent='Přečteno, zkontroluj a ulož.';
- }catch(err){$('phMsg').textContent=err&&err.code==='rate_limited'?'Moc pokusů najednou, zkus to za chvíli.':'Nepovedlo se, zadej hodnoty ručně.';openForm({});}});
+ }catch(err){$('phMsg').textContent=err&&err.code==='rate_limited'?'Moc pokusů najednou, zkus to za chvíli.':'Nepovedlo se, zadej hodnoty ručně.';openForm({});}}
 
-const TIPS={3:['#8e1b2e','Hodně krátká noc. Dnes jez pravidelně po 3–4 hodinách a pokaždé s bílkovinami (tvaroh, vejce, kefír), sladké nech až po práci. Pij hodně vody, kofein jen do odpoledne. Za volantem při ospalosti hned zastav a dej si 20 minut, mikrospánek je nebezpečnější než zpoždění. Večer jdi spát co nejdřív.'],4:['var(--bad)','Dnes přijde mlsná, počítej s tím. Snídani dej s bílkovinami do hodiny od vstání (tvaroh, skyr, vejce). Lupínky nech zavřené a o pauze si dej 20 minut šlofíka. Když už, radši 150 kcal navíc z tvarohu než celý sáček.'],
- 5:['var(--warn)','Chutě budou silnější než obvykle. Jez pravidelně každé 3–4 hodiny, ať nepřijde vlčí hlad. Sladké si dej naplánovaně po obědě a večer jdi spát dřív.'],
- 6:['light-dark(#8a8f00,#d8e05a)','Ujde to. Drž se plánu, a pokud jde, dneska jdi spát o půl hodiny dřív.'],
- 7:['var(--ok)','Výborně, dnes máš hlad i chutě pod kontrolou. Ideální den na delší procházku se psem.']};
-let SDAY=TODAY;
-function sleep(){if(SDAY>TODAY)SDAY=TODAY;const v=S.sleep[SDAY];$('sQ').innerHTML=SDAY===TODAY?'Kolik jsi dnes v noci spal? Garmin ti to ukáže ráno.':'Spánek v noci před <b>'+dLabel(SDAY)+'</b> <button class="ghost" id="sToday" style="min-height:32px;padding:2px 10px;margin-left:4px">Zpět na dnešek</button>';$('sVal').textContent=v?fmt(slH(v),1)+' h':'–';
- if(v){const k=slK(v);$('lamp').style.background=TIPS[k][0];$('sTip').textContent=TIPS[k][1];$('sTip').classList.remove('mute');}else{$('lamp').style.background='var(--line)';$('sTip').textContent='Nastav plusem a mínusem, kolik jsi spal. Přesný čas ti ukáže Garmin, třeba 7 h 26 min zadej jako 7,5.';$('sTip').classList.add('mute');}
- const dn=['ne','po','út','st','čt','pá','so'];let h='';
- const wk=weekDays(SDAY),cur=wk.includes(TODAY);$('swLbl').textContent=cur?'Tento týden':pd(wk[0]).getDate()+'. '+(pd(wk[0]).getMonth()+1)+'. – '+pd(wk[6]).getDate()+'. '+(pd(wk[6]).getMonth()+1)+'.';$('swNext').disabled=cur;
- wk.forEach(ds=>{const d=pd(ds),k=S.sleep[ds],fut=ds>TODAY;h+=`<span style="background:${k?TIPS[slK(k)][0]:'var(--line)'};${k?'':'color:var(--mute)'};${fut?'opacity:.4':''}${ds===SDAY?';outline:2px solid var(--acc);outline-offset:2px':''}" title="${ds}" data-sd="${ds}">${dn[d.getDay()]}</span>`;});
- $('sDots').innerHTML=h;
- const st=pd(weekDays()[0]);st.setDate(st.getDate()-28);let c='';const cnt={3:0,4:0,5:0,6:0,7:0};
- for(let i=0;i<35;i++){const d=new Date(st);d.setDate(st.getDate()+i);const ds=ymd(d),k=S.sleep[ds];if(k&&cnt[slK(k)]!=null)cnt[slK(k)]++;
-  c+=`<button data-sd="${ds}" class="${k?'':'e'}${ds===SDAY?' sel':''}" style="${k?'background:'+TIPS[slK(k)][0]:''}" ${ds>TODAY?'disabled':''} aria-label="${ds}">${d.getDate()}</button>`;}
- $('sCal').innerHTML=c;
- $('sStats').innerHTML=[[7,'7 h a víc'],[6,'6–7 h'],[5,'5–6 h'],[4,'4–5 h'],[3,'pod 4 h']].map(([k,l])=>`<div class="stat"><div class="num" style="color:${TIPS[k][0]}">${cnt[k]}</div><div class="mute small">${l}</div></div>`).join('');}
-$('sleep').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const cur=slH(S.sleep[SDAY]);const h=cur==null?6:Math.max(0,Math.min(12,Math.round((cur+Number(b.dataset.d))*2)/2));S.sleep[SDAY]='h'+h;sleep();save();});
-$('swPrev').addEventListener('click',()=>{const d=pd(SDAY);d.setDate(d.getDate()-7);goDay(ymd(d));});$('swNext').addEventListener('click',()=>{const d=pd(SDAY);d.setDate(d.getDate()+7);let k=ymd(d);if(k>TODAY)k=TODAY;goDay(k);});
-function goDay(d){const card=$('sleep');const top=card.getBoundingClientRect().top;DAY=d;SDAY=d;day();sleep();const nt=card.getBoundingClientRect().top;scrollBy(0,nt-top);}
-$('sQ').addEventListener('click',e=>{if(e.target.id==='sToday')goDay(TODAY);});
-$('sDots').addEventListener('click',e=>{const b=e.target.closest('[data-sd]');if(!b||b.dataset.sd>TODAY)return;goDay(b.dataset.sd);});
-$('sCal').addEventListener('click',e=>{const b=e.target.closest('button[data-sd]');if(!b||b.disabled)return;SDAY=b.dataset.sd;DAY=SDAY;day();sleep();location.hash='#jidlo';setTimeout(()=>$('sleep').scrollIntoView({behavior:'smooth',block:'center'}),50);});
+/* =====================================================================
+   NASTAVENÍ
+   ===================================================================== */
+function applyUI(){
+ const r=document.documentElement;r.dataset.sc=S.sc||'3';r.dataset.nh=S.nh||'3';
+ if(S.theme==='light'||S.theme==='dark')r.dataset.theme=S.theme;else delete r.dataset.theme;
+}
+function showSetSub(sub){SET_SUB=sub;
+ $('backFromSet').classList.toggle('hide',sub==='main');
+ $('setMain').classList.toggle('hide',sub!=='main');
+ $('setSubDisplay').classList.toggle('hide',sub!=='display');
+ $('setSubCombos').classList.toggle('hide',sub!=='combos');}
+function setHiddenOpen(open){
+ $('hiddenFoodsCard').classList.toggle('hide',!open);
+ $('hiddenChev').style.transform=open?'rotate(90deg)':'';
+ $('toggleHiddenBox').setAttribute('aria-expanded',String(open));
+ if(open)renderHiddenFoods();}
+function resetSettings(){
+ $('rngSc').value=S.sc||'3';$('rngNh').value=S.nh||'3';$('setSugLim').value=sugLim();segSync('segTheme','theme');
+ $('hiddenFoodFilter').value='';setHiddenOpen(false);renderHiddenFoods();renderCombos();showSetSub('main');}
+function renderHiddenFoods(){
+ const h=S.hidden||[];$('hiddenCountLbl').textContent=h.length?h.length+' skryto':'vše zobrazeno';
+ const q=norm($('hiddenFoodFilter').value);
+ const names=[...new Set(allFoods().map(f=>f.n))].filter(n=>!q||norm(n).includes(q)).sort((a,b)=>a.localeCompare(b,'cs'));
+ $('hiddenFoodsList').innerHTML=names.map(n=>{const vis=!h.includes(n);
+  return `<button type="button" class="hf-item${vis?'':' off'}" data-hname="${esc(n)}" role="switch" aria-checked="${vis}"><span>${esc(n)}</span><span class="ios-sw${vis?' on':''}"></span></button>`;}).join('');}
+function renderCombos(){
+ $('comboList').innerHTML=(S.combos||[]).map((c,i)=>`<li><span><b>${esc(c.n)}</b><br><span class="mute small">${fmt(c.k)} kcal · ${fmt(c.p,1)} g bílk.</span></span><button type="button" class="x" data-cdel="${i}" aria-label="Smazat">×</button></li>`).join('');}
+function toggleSettings(){
+ if(location.hash==='#nastaveni'){location.hash=PREV_HASH;return;}
+ PREV_HASH=location.hash&&location.hash!=='#nastaveni'?location.hash:'#cil';
+ location.hash='#nastaveni';scrollTo({top:0});}
 
-function shop(){$('shop').innerHTML=SHOP.map((s,i)=>`<label><input type="checkbox" data-i="${i}" ${S.shop[i]?'checked':''}><span><b>${s[0]}</b> · ${s[1]}</span><span class="de">${s[2]}</span></label>`).join('')+
- S.shopX.map((s,i)=>`<label><input type="checkbox" data-i="x${i}" ${S.shop['x'+i]?'checked':''}><span><b>${esc(s)}</b></span><button class="x" data-rx="${i}" aria-label="Smazat" style="margin-left:auto">×</button></label>`).join('');}
-$('shop').addEventListener('change',e=>{S.shop[e.target.dataset.i]=e.target.checked;save();});
-$('shop').addEventListener('click',e=>{const b=e.target.closest('button[data-rx]');if(!b)return;e.preventDefault();S.shopX.splice(Number(b.dataset.rx),1);
- const i=Number(b.dataset.rx),ns={};for(const k in S.shop){if(k[0]!=='x'){ns[k]=S.shop[k];continue;}const j=Number(k.slice(1));if(j<i)ns[k]=S.shop[k];else if(j>i)ns['x'+(j-1)]=S.shop[k];}S.shop=ns;shop();save();});
-$('shAdd').addEventListener('click',()=>{const n=$('shN').value.trim();if(!n)return;S.shopX.push(n);$('shN').value='';shop();save();});
-$('shReset').addEventListener('click',()=>{S.shop={};shop();save();});
-$('shCopy').addEventListener('click',async()=>{const t='Nákup do kamionu:\n'+SHOP.map(s=>'- '+s[0]+' '+s[1]).concat(S.shopX.map(s=>'- '+s)).join('\n');
- try{await navigator.clipboard.writeText(t);$('shMsg').textContent='Zkopírováno, vlož si to do poznámek.';}catch(e){$('shMsg').textContent='Kopírování nejde, udělej screenshot.';}});
-$('menu').innerHTML=MENU.map(m=>`<tr><td>${m[0]}</td><td>${fmt(m[1])}</td><td>${fmt(m[2])} g</td></tr>`).join('')+`<tr><td><b>Celkem</b></td><td><b>${fmt(MENU.reduce((a,b)=>a+b[1],0))}</b></td><td><b>${fmt(MENU.reduce((a,b)=>a+b[2],0))} g</b></td></tr>`;
+/* =====================================================================
+   ZÁLOHA A OBNOVA (formát beze změny: celý objekt "b7calc")
+   ===================================================================== */
+const bkMsg=t=>{$('bkMsg').textContent=t;$('bkMsg').classList.remove('hide');};
+const bkData=()=>localStorage.getItem(KEY)||JSON.stringify(S);
+function applyBackup(raw){
+ raw=String(raw||'').replace(/^﻿/,'').trim();
+ if(!raw)throw new Error('Záloha je prázdná');
+ if(raw.startsWith('"')&&raw.endsWith('"'))raw=JSON.parse(raw);
+ const parsed=JSON.parse(raw);
+ if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('Neplatný formát dat');
+ parsed.t=Date.now();
+ localStorage.setItem(KEY,JSON.stringify(parsed));
+ S=Object.assign(DEF(),parsed);
+ refresh();
+ const dCnt=Object.keys(S.log).filter(k=>(S.log[k]||[]).length>0).length;
+ const msg='Data úspěšně obnovena! Načteno '+dCnt+' dní jídel a '+S.wts.length+' záznamů váhy.';
+ bkMsg(msg);alert(msg);
+}
+async function bkCopy(){const data=bkData();
+ try{await navigator.clipboard.writeText(data);bkMsg('Záloha zkopírována do schránky. Teď ji v druhé aplikaci jen vlož.');}
+ catch(e){const ta=document.createElement('textarea');ta.value=data;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();bkMsg('Záloha zkopírována do schránky.');}}
+async function bkPaste(){
+ try{let txt='';
+  if(navigator.clipboard&&navigator.clipboard.readText){try{txt=await navigator.clipboard.readText();}catch(e){}}
+  if(!txt)txt=prompt('Podrž prst v poli níže, klepni na Vložit a potvrď OK:')||'';
+  if(!txt.trim())return;
+  applyBackup(txt);
+ }catch(err){alert('Chyba při vkládání zálohy: '+err.message);}}
+function bkDownload(){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bkData()],{type:'application/json'}));
+ a.download='zaloha-sedmicka-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();
+ bkMsg('Záloha vytvořena a stažena ('+a.download+').');}
+function bkLoad(f){if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{applyBackup(r.result);}catch(err){alert('Chyba při obnově zálohy: '+err.message);}};
+ r.readAsText(f);}
 
-const now=pd(TODAY);let cur=0;PLAN.forEach((p,i)=>{if(pd(p[0])<=now)cur=i;});
-$('tl').innerHTML=PLAN.map((p,i)=>`<li class="${i===cur?'now':''}"><div class="when">${p[1]}${i===cur?'<span class="tag">teď</span>':''}</div><div><b>${p[2]}</b></div><div class="mute">${p[3]}</div></li>`).join('');
-
+/* =====================================================================
+   SPOLEČNÉ: lišta Zpět, navigace, překreslení
+   ===================================================================== */
+function showUndo(txt,fn){clearTimeout(UNDO_T);UNDO_FN=fn;$('undoTxt').textContent=txt;$('undoBar').classList.add('on');
+ UNDO_T=setTimeout(()=>{$('undoBar').classList.remove('on');UNDO_FN=null;},5000);}
 const VIEWS=['cil','vaha','jidlo','prehled','nakup','priprava','nastaveni'];
-function route(){if(location.hash==='#spanek'){location.hash='#jidlo';return;}const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'cil';
+function route(){
+ if(location.hash==='#spanek'){location.hash='#jidlo';return;}
+ const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'cil';
  VIEWS.forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',String(a.getAttribute('href')==='#'+v)));
- if(v==='vaha')requestAnimationFrame(draw);if(v==='nastaveni')if($('hiddenFoodFilter'))$('hiddenFoodFilter').value='';if($('hiddenFoodsCard'))$('hiddenFoodsCard').classList.add('hide');if($('hiddenChev'))$('hiddenChev').style.transform='';renderHiddenFoods();}
-addEventListener('hashchange',route);
-const rollover=()=>{const t=ymd(new Date());if(t===TODAY)return;const was=DAY===TODAY,sw=SDAY===TODAY;TODAY=t;if(was)DAY=t;if(sw)SDAY=t;$('wd').value=t;sleep();calc();};
-addEventListener('visibilitychange',()=>{if(!document.hidden)rollover();});addEventListener('focus',rollover);setInterval(rollover,60000);
+ if(v==='vaha')requestAnimationFrame(draw);
+ if(v==='nastaveni')resetSettings();
+}
+function rollover(){const t=ymd(new Date());if(t===TODAY)return;if(DAY===TODAY)DAY=t;TODAY=t;$('wd').value=t;calc();}
+function loadInputs(){
+ for(const id of CIL_IDS)if(S[id]!=null)$(id).value=S[id];
+ [['mode','mode'],['act','act'],['pace','pace'],['hRange','hp'],['segTheme','theme']].forEach(([id,k])=>segSync(id,k));
+}
+/* po načtení jiných dat (záloha, cloud) překreslí vše */
+function refresh(){fixState();loadInputs();applyUI();shop();prods();renderCombos();renderHiddenFoods();calc();}
 
-if(!['d','w','m','y'].includes(S.hp))S.hp='w';if(!['d','w','m','y'].includes(S.cp))S.cp='m';seg('hRange','hp',()=>{HO=0;CSEL=null;hist();save();});seg('mode','mode',calc);seg('act','act',calc);seg('pace','pace',calc);
+/* jednorázový import spánku z Garminu (9. 12. 2026) – doplní jen dny bez záznamu */
+function seedGarminSleep(){
+ if(S.garminSleepSeeded20261209)return;
+ [['2026-12-04','22:40','06:34',7.9,'22:18','h8'],['2026-12-05','22:18','06:41',8.4,'22:13','h8.5'],['2026-12-06','22:13','07:28',9.3,'02:48','h9.5'],
+  ['2026-12-07','02:48','03:44',0.9,'17:52','h1'],['2026-12-08','17:52','23:53',6.0,'22:00','h6'],['2026-12-09','22:00','03:30',5.5,null,'h5.5']]
+ .forEach(([d,bed,wake,sleepH,end,sl])=>{if(!S.anchors[d]){S.anchors[d]={bed,wake,sleepH,end};S.sleep[d]=sl;}});
+ S.garminSleepSeeded20261209=true;save();day();
+}
+
+/* =====================================================================
+   UDÁLOSTI
+   ===================================================================== */
+const on=(id,ev,fn)=>$(id).addEventListener(ev,fn);
+/* Cíl */
 document.querySelectorAll('#v-cil input').forEach(i=>i.addEventListener('input',calc));
-function refresh(){if(!S.start)S.start={d:TODAY,w:num('w')||91};SW.forEach(x=>{if(S.sw[x.k]==null)S.sw[x.k]=x.n;});if(!S.hr)S.hr='7';if(!S.gar)S.gar={};for(const id of ['age','h','w','tw','bf','ga','gr'])if(S[id]!=null)$(id).value=S[id];
- [['mode','mode'],['act','act'],['pace','pace']].forEach(([id,k])=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S[k]))));
- shop();sleep();prods();calc();cmp();}
-shop();sleep();prods();calc();cmp();route();
-BOOT=false;window._bkD=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([localStorage.getItem("b7calc")||"{}"]));a.download="zaloha-sedmicka.json";a.click()};window._bkL=f=>{let r=new FileReader();r.onload=()=>{localStorage.setItem("b7calc",r.result);location.reload()};r.readAsText(f)};
-const DEF=()=>({mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[],hidden:[]});
-function merge(a,b){/* a = novější základ, b = starší: doplní dny a vážení, které v a chybí */
- const o=Object.assign(DEF(),a);o.log=Object.assign({},b.log||{},a.log||{});
- for(const d in (b.log||{}))if(!(a.log&&a.log[d]&&a.log[d].length)&&b.log[d]&&b.log[d].length)o.log[d]=b.log[d];
- const wd=new Set((o.wts||[]).map(e=>e.d));(b.wts||[]).forEach(e=>{if(!wd.has(e.d))o.wts.push(e);});
- o.sleep=Object.assign({},b.sleep||{},a.sleep||{});
- if(!(a.prod&&a.prod.length))o.prod=b.prod||[];/* novější verze rozhoduje o produktech, aby se smazané nevracely */
- if(!o.start)o.start=a.start||b.start||null;o.sw=Object.assign({},b.sw||{},a.sw||{});o.gar=Object.assign({},b.gar||{},a.gar||{});o.shopX=a.shopX&&a.shopX.length?a.shopX:(b.shopX||[]);o.hidden=Array.isArray(a.hidden)?a.hidden:(b.hidden||[]);return o;}
-(async()=>{try{if(!(window.claude&&claude.use))return;
+on('sws','click',e=>{const b=e.target.closest('button');if(!b)return;S.sw[b.dataset.k]=Math.max(0,Math.min(21,S.sw[b.dataset.k]+Number(b.dataset.d)));swaps();save();});
+/* Váha */
+on('wAdd','click',()=>{const v=num('wv'),d=$('wd').value||TODAY;
+ if(!(v>30&&v<300)){$('wv').focus();$('wv').placeholder='zadej váhu, např. 90,4';return;}
+ const f=num('wf'),m=num('wm');S.wts=S.wts.filter(e=>e.d!==d);S.wts.push({d,w:v,f:f>3&&f<70?f:null,m:m>5&&m<80?m:null});
+ const last=[...S.wts].sort((a,b)=>a.d<b.d?1:-1)[0];$('w').value=last.w;if(last.f)$('bf').value=last.f;
+ ['wv','wf','wm'].forEach(i=>$(i).value='');calc();});
+on('wList','click',e=>{const b=e.target.closest('button');if(!b)return;S.wts=S.wts.filter(x=>x.d!==b.dataset.d);calc();});
+/* Dnes */
+on('dPrev','click',()=>shiftDay(-1));on('dNext','click',()=>shiftDay(1));
+on('gSt','change',gSave);on('gKc','change',gSave);
+on('foodFilter','input',renderFoods);
+on('foods','click',foodClick);
+on('dList','click',logClick);on('dLast','click',logClick);
+on('toggleLog','click',()=>{LOG_OPEN=!LOG_OPEN;$('toggleLog').setAttribute('aria-expanded',String(LOG_OPEN));$('dList').classList.toggle('hide',!LOG_OPEN);});
+on('sugarInfoBtn','click',()=>{const open=$('sugarInfoBox').classList.toggle('hide');$('sugarInfoBtn').setAttribute('aria-expanded',String(!open));});
+/* porce */
+on('shC','click',e=>{const b=e.target.closest('button');if(!b)return;const c=SH.ch[b.dataset.j];SH.g=c[1];SH.lab=c[2];$('shG').value=Math.round(c[1]);
+ $('shC').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));shR();});
+on('shG','input',()=>{SH.g=num('shG')||0;SH.lab='';$('shC').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));shR();});
+on('shOk','click',sheetOk);
+on('shX','click',()=>$('sheet').classList.add('hide'));
+/* rychlé zadání */
+on('openQuick','click',openQuick);
+on('qfX','click',()=>$('qfSheet').classList.add('hide'));
+on('qfOnce','click',()=>qfAdd(false));
+on('qfSave','click',()=>qfAdd(true));
+['qfK','qfP','qfG'].forEach(id=>on(id,'input',qfPreview));
+/* spánek */
+on('openSleepSheet','click',openSleepSheet);
+on('closeSlSheet','click',()=>$('slSheet').classList.add('hide'));
+on('slFrom','input',updateSlPreview);on('slTo','input',updateSlPreview);
+on('saveMainSleep','click',saveMainSleep);on('saveNapSleep','click',saveNapSleep);
+on('slDayOverview','click',sleepOverviewClick);
+/* zavření panelu ťuknutím mimo */
+['sheet','qfSheet','slSheet'].forEach(id=>on(id,'click',e=>{if(e.target.id===id)$(id).classList.add('hide');}));
+/* záloha */
+on('bkCopy','click',bkCopy);on('bkPaste','click',bkPaste);on('bkDown','click',bkDownload);
+on('bkFile','change',e=>{bkLoad(e.target.files[0]);e.target.value='';});
+/* Přehled */
+on('hPrev','click',()=>{HO++;CSEL=null;hist();});
+on('hNext','click',()=>{if(HO>0)HO--;CSEL=null;hist();});
+on('hDay','click',e=>{if(e.target.id==='hOpen')openDay(pdays('d',HO).days[0]);});
+on('hCal','click',e=>{const b=e.target.closest('button[data-day]');if(b&&!b.disabled)openDay(b.dataset.day);});
+on('hList','click',e=>{const b=e.target.closest('button[data-day]');if(b)openDay(b.dataset.day);});
+on('cSer','click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;S.cs=S.cs.includes(k)?S.cs.filter(x=>x!==k):S.cs.concat(k);cmp();save();});
+cs.addEventListener('click',e=>{const r=cs.getBoundingClientRect(),n=CD.length;if(!n)return;
+ const i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left-8)/((r.width-16)/n))));CSEL=CSEL===i?null:i;cdraw();
+ if(CSEL==null)$('cInfo').textContent='Ťukni na den v grafu.';else cinfo();});
+/* Nákup a produkty */
+on('shop','change',e=>{S.shop[e.target.dataset.i]=e.target.checked;save();});
+on('shop','click',e=>{const b=e.target.closest('button[data-rx]');if(!b)return;e.preventDefault();shopRemove(Number(b.dataset.rx));});
+on('shAdd','click',()=>{const n=$('shN').value.trim();if(!n)return;S.shopX.push(n);$('shN').value='';shop();save();});
+on('shReset','click',()=>{S.shop={};shop();save();});
+on('shCopy','click',async()=>{const t='Nákup do kamionu:\n'+SHOP.map(s=>'- '+s[0]+' '+s[1]).concat(S.shopX.map(s=>'- '+s)).join('\n');
+ try{await navigator.clipboard.writeText(t);$('shMsg').textContent='Zkopírováno, vlož si to do poznámek.';}catch(e){$('shMsg').textContent='Kopírování nejde, udělej screenshot.';}});
+['pK','pP','pG','pCnt'].forEach(i=>on(i,'input',pf));on('pU','change',pf);
+on('pManual','click',()=>openForm({}));
+on('pCancel','click',()=>{editIdx=-1;$('pForm').classList.add('hide');});
+on('pSave','click',()=>saveProd(false));on('pSaveEat','click',()=>saveProd(true));
+on('pTab','click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.edit!=null){const i=Number(b.dataset.edit),p=S.prod[i];if(p){openForm({n:p.n,k:p.k,p:p.p,t:p.t,s:p.c,g:p.pkg,u:p.un,c:p.cnt},i);$('phMsg').textContent='Úprava produktu.';$('pForm').scrollIntoView({block:'center',behavior:'smooth'});}}
+ if(b.dataset.del!=null){editIdx=-1;$('pForm').classList.add('hide');S.prod.splice(Number(b.dataset.del),1);prods();day();save();}
+ if(b.dataset.shop!=null){S.shopX.push(S.prod[Number(b.dataset.shop)].n);shop();save();b.textContent='Přidáno';}});
+on('ph','change',readLabel);
+/* Nastavení */
+on('openSet','click',toggleSettings);
+on('backFromSet','click',()=>{if(SET_SUB!=='main')showSetSub('main');else location.hash=PREV_HASH;});
+on('goSetDisplay','click',()=>showSetSub('display'));
+on('goSetCombos','click',()=>showSetSub('combos'));
+on('rngSc','input',e=>{S.sc=e.target.value;applyUI();save();});
+on('rngNh','input',e=>{S.nh=e.target.value;applyUI();save();});
+on('setSugLim','input',()=>{const v=num('setSugLim');S.sugLim=v>0?v:50;day();save();});
+on('toggleHiddenBox','click',()=>setHiddenOpen($('hiddenFoodsCard').classList.contains('hide')));
+on('hiddenFoodFilter','input',renderHiddenFoods);
+on('hiddenFoodsList','click',e=>{const b=e.target.closest('button[data-hname]');if(!b)return;const n=b.dataset.hname;
+ S.hidden=S.hidden.includes(n)?S.hidden.filter(x=>x!==n):S.hidden.concat(n);save();renderHiddenFoods();day();});
+on('cbAdd','click',()=>{const n=$('cbN').value.trim(),k=num('cbK'),p=num('cbP')||0;if(!n||!(k>0))return;
+ S.combos.push({n,u:'sada',k,p,t:num('cbT')||0,c:num('cbC')||0});['cbN','cbK','cbP'].forEach(i=>$(i).value='');$('cbT').value='0';$('cbC').value='0';renderCombos();save();});
+on('comboList','click',e=>{const b=e.target.closest('button[data-cdel]');if(!b)return;S.combos.splice(Number(b.dataset.cdel),1);renderCombos();save();});
+on('wStartSet','click',()=>{if(confirm('Opravdu chceš přepsat začátek plánu na dnešní datum?')){S.start={d:TODAY,w:num('w')};calc();location.hash='#vaha';}});
+on('undoBtn','click',()=>{if(UNDO_FN){UNDO_FN();UNDO_FN=null;$('undoBar').classList.remove('on');}});
+/* spodní lišta: ťuknutí na aktivní záložku vyjede nahoru */
+let lastNavTap=0;
+document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',e=>{const now=Date.now();
+ if(a.getAttribute('aria-current')==='true'){e.preventDefault();if(scrollY>20||now-lastNavTap<500)scrollTo({top:0,behavior:'smooth'});}
+ lastNavTap=now;}));
+addEventListener('hashchange',route);
+addEventListener('visibilitychange',()=>{if(document.hidden)push();else rollover();});
+addEventListener('pagehide',()=>push());
+addEventListener('focus',rollover);setInterval(rollover,60000);
+new ResizeObserver(draw).observe(svg);
+const hro=new ResizeObserver(hdraw);hro.observe(hs);hro.observe(hps);
+new ResizeObserver(cdraw).observe(cs);
+
+/* =====================================================================
+   START
+   ===================================================================== */
+fixState();
+loadInputs();
+seg('mode','mode',calc);seg('act','act',calc);seg('pace','pace',calc);
+seg('hRange','hp',()=>{HO=0;CSEL=null;hist();save();});
+seg('segTheme','theme',()=>{applyUI();save();});
+applyUI();
+$('wd').value=TODAY;
+$('menu').innerHTML=MENU.map(m=>`<tr><td>${m[0]}</td><td>${fmt(m[1])}</td><td>${fmt(m[2])} g</td></tr>`).join('')+`<tr><td><b>Celkem</b></td><td><b>${fmt(sum(MENU,m=>m[1]))}</b></td><td><b>${fmt(sum(MENU,m=>m[2]))} g</b></td></tr>`;
+{const now=pd(TODAY);let cur=0;PLAN.forEach((p,i)=>{if(pd(p[0])<=now)cur=i;});
+ $('tl').innerHTML=PLAN.map((p,i)=>`<li class="${i===cur?'now':''}"><div class="when">${p[1]}${i===cur?'<span class="tag">teď</span>':''}</div><div><b>${p[2]}</b></div><div class="mute">${p[3]}</div></li>`).join('');}
+shop();prods();renderCombos();calc();route();
+BOOT=false;
+seedGarminSleep();
+
+/* volitelné: čtení etiket a synchronizace účtu, když běží v Claude */
+if(window.claude&&claude.use)claude.use('sample').then(s=>{SAMPLE=s;}).catch(()=>{});
+(async()=>{try{
+ if(!(window.claude&&claude.use))return;
  const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!us)return;
  const id=await us.id();if(!id)return;
  const d=db.collection('data/users/'+id).doc('state');
  const snap=await d.get();const r=snap&&(typeof snap.data==='function'?snap.data():snap);
  const R0=r&&r.json?JSON.parse(r.json):null;const hadLocal=!!S.t;
+ const reload=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}BOOT=true;refresh();BOOT=false;};
  if(R0){const remoteNewer=(R0.t||0)>=(S.t||0);
   if(FRESH&&!remoteNewer){const loc=S;S=merge(R0,loc);for(const dd in (loc.log||{}))S.log[dd]=(R0.log&&R0.log[dd]||[]).concat(loc.log[dd]);S.t=loc.t;}
   else S=remoteNewer?merge(R0,S):merge(S,R0);
-  try{localStorage.setItem('b7calc',JSON.stringify(S));}catch(e){}BOOT=true;refresh();BOOT=false;window._bkD=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([localStorage.getItem("b7calc")||"{}"]));a.download="zaloha-sedmicka.json";a.click()};window._bkL=f=>{let r=new FileReader();r.onload=()=>{localStorage.setItem("b7calc",r.result);location.reload()};r.readAsText(f)};
+  reload();
   DOC=d;if(!remoteNewer||JSON.stringify(S)!==JSON.stringify(Object.assign(DEF(),R0))){S.t=Math.max(S.t||0,R0.t||0)+1;dirty=true;push();}}
  else{DOC=d;if(hadLocal){dirty=true;push();}}
  addEventListener('visibilitychange',async()=>{if(document.hidden||busy||dirty)return;try{const sn=await d.get();const x=sn&&sn.data&&sn.data();const RR=x&&x.json?JSON.parse(x.json):null;
-  if(RR&&(RR.t||0)>(S.t||0)){S=merge(RR,S);S.t=RR.t;try{localStorage.setItem('b7calc',JSON.stringify(S));}catch(e){}BOOT=true;refresh();BOOT=false;window._bkD=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([localStorage.getItem("b7calc")||"{}"]));a.download="zaloha-sedmicka.json";a.click()};window._bkL=f=>{let r=new FileReader();r.onload=()=>{localStorage.setItem("b7calc",r.result);location.reload()};r.readAsText(f)};}}catch(e){}});
+  if(RR&&(RR.t||0)>(S.t||0)){S=merge(RR,S);S.t=RR.t;reload();}}catch(e){}});
  $('sync').textContent='Ukládá se do tvého účtu, uvidíš to na každém zařízení.';
 }catch(e){}})();
-
-window._bkD=()=>{
- const data=localStorage.getItem("b7calc")||JSON.stringify(S);
- const blob=new Blob([data],{type:"application/json"});
- const a=document.createElement("a");
- a.href=URL.createObjectURL(blob);
- a.download="zaloha-sedmicka-"+TODAY+".json";
- document.body.appendChild(a);a.click();a.remove();
- const m=$('bkMsg');if(m){m.textContent='Záloha vytvořena a stažena ('+a.download+').';m.classList.remove('hide');}
-};
-window._bkL=f=>{
- if(!f)return;
- const r=new FileReader();
- r.onload=()=>{
-  try{
-   let raw=String(r.result||'').trim();
-   if(raw.startsWith('"')&&raw.endsWith('"'))raw=JSON.parse(raw);
-   const parsed=JSON.parse(raw);
-   if(!parsed||typeof parsed!=='object')throw new Error('Neplatný formát souboru');
-   parsed.t=Date.now();
-   localStorage.setItem("b7calc",JSON.stringify(parsed));
-   S=Object.assign(DEF(),parsed);
-   refresh();applyUI();
-   const dCnt=Object.keys(S.log||{}).filter(k=>(S.log[k]||[]).length>0).length;
-   const wCnt=(S.wts||[]).length;
-   const msg='Záloha úspěšně obnovena! Načteno '+dCnt+' dní jídel a '+wCnt+' záznamů váhy.';
-   const m=$('bkMsg');if(m){m.textContent=msg;m.classList.remove('hide');}
-   alert(msg);
-  }catch(err){
-   alert('Chyba při obnově zálohy: '+err.message);
-  }
- };
- r.readAsText(f);
-};
-
-const DEF_COMBOS=[
- {n:'Kefír bílý + Protein',u:'sada',k:310,p:40,t:7.4,c:0},
- {n:'3 vejce + kaiserka',u:'sada',k:375,p:24.5,t:16.5,c:1},
- {n:'Tvaroh odtučn. + jablko',u:'sada',k:260,p:30.5,t:1.3,c:0},
- {n:'Tvarůžky + kaiserka',u:'sada',k:275,p:32,t:2.1,c:1}
-];
-if(!Array.isArray(S.combos)||!S.combos.length)S.combos=DEF_COMBOS;
-if(!S.sc)S.sc='3';
-if(!S.nh)S.nh='3';
-if(!S.theme)S.theme='auto';
-const applyUI=()=>{
- document.documentElement.dataset.sc=S.sc||'3';
- document.documentElement.dataset.nh=S.nh||'3';
- if(S.theme==='light'||S.theme==='dark')document.documentElement.dataset.theme=S.theme;
- else delete document.documentElement.dataset.theme;
-};
-applyUI();
-
-let UNDO_ITEM=null,UNDO_T=null;
-function showUndo(txt,fn){clearTimeout(UNDO_T);UNDO_ITEM=fn;$('undoTxt').textContent=txt;$('undoBar').classList.add('on');UNDO_T=setTimeout(()=>{$('undoBar').classList.remove('on');UNDO_ITEM=null;},5000);}
-if($('undoBtn'))$('undoBtn').addEventListener('click',()=>{if(UNDO_ITEM){UNDO_ITEM();UNDO_ITEM=null;$('undoBar').classList.remove('on');}});
-
-function renderCombos(){
- if($('combos'))$('combos').innerHTML=(S.combos||[]).map((c,i)=>`<button type="button" class="combo" data-ci="${i}"><span>${esc(c.n)}</span><small>${fmt(c.k)} kcal · ${fmt(c.p,1)} g bílk.</small></button>`).join('');
- if($('comboList'))$('comboList').innerHTML=(S.combos||[]).map((c,i)=>`<li><span><b>${esc(c.n)}</b><br><span class="mute small">${fmt(c.k)} kcal · ${fmt(c.p,1)} g bílk.</span></span><button type="button" class="x" data-cdel="${i}" aria-label="Smazat">×</button></li>`).join('');
-}
-renderCombos();
-if($('combos'))$('combos').addEventListener('click',e=>{const b=e.target.closest('button[data-ci]');if(!b)return;const c=S.combos[Number(b.dataset.ci)];(S.log[DAY]=S.log[DAY]||[]).push({n:c.n,u:c.u||'sada',k:c.k,p:c.p,t:c.t||0,c:c.c||0});day();save();});
-if($('sugarInfoBtn'))$('sugarInfoBtn').addEventListener('click',()=>$('sugarInfoBox').classList.toggle('hide'));
-
-let PREV_HASH='#jidlo',SET_SUB='main';
-function showSetSub(sub){
- SET_SUB=sub;
- $('backFromSet').classList.toggle('hide',sub==='main');
- $('setMain').classList.toggle('hide',sub!=='main');
- $('setSubDisplay').classList.toggle('hide',sub!=='display');
- $('setSubCombos').classList.toggle('hide',sub!=='combos');
-}
-function updateHiddenCount(){
- const hCnt=(S.hidden||[]).length;
- if($('hiddenCountLbl'))$('hiddenCountLbl').textContent=hCnt?hCnt+' skryto':'vše zobrazeno';
-}
-function renderHiddenFoods(){
- updateHiddenCount();
- const box=$('hiddenFoodsList');
- if(!box)return;
- const q=norm($('hiddenFoodFilter')?.value);
- const names=[...new Set(allFoods().map(f=>f.n))].filter(n=>!q||norm(n).includes(q)).sort((a,b)=>a.localeCompare(b,'cs'));
- box.innerHTML=names.map(n=>{
-  const vis=!(S.hidden||[]).includes(n);
-  return `<button type="button" data-hname="${esc(n)}" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--fill);border:0;border-radius:12px;cursor:pointer;gap:10px;min-height:46px;width:100%;text-align:left"><span style="font-size:15px;font-weight:500;color:var(--ink);${vis?'':'opacity:.45;text-decoration:line-through'}">${esc(n)}</span><span class="ios-sw${vis?' on':''}"></span></button>`;
- }).join('');
-}
-if($('toggleHiddenBox'))$('toggleHiddenBox').addEventListener('click',()=>{
- const card=$('hiddenFoodsCard');
- const open=card.classList.toggle('hide');
- if($('hiddenChev'))$('hiddenChev').style.transform=open?'':'rotate(90deg)';
- if(!open)renderHiddenFoods();
-});
-if($('hiddenFoodsList'))$('hiddenFoodsList').addEventListener('click',e=>{
- const btn=e.target.closest('button[data-hname]');
- if(!btn)return;
- const name=btn.dataset.hname;
- S.hidden=S.hidden||[];
- const idx=S.hidden.indexOf(name);
- if(idx>-1)S.hidden.splice(idx,1);
- else S.hidden.push(name);
- save();
- renderHiddenFoods();
- day();
-});
-
-$('openSet').addEventListener('click',()=>{
- if(location.hash==='#nastaveni'){
-  location.hash=PREV_HASH==='#nastaveni'?'#jidlo':PREV_HASH;
-  return;
- }
- PREV_HASH=location.hash||'#jidlo';
- $('rngSc').value=S.sc||'3';
- $('rngNh').value=S.nh||'3';
- $('setSugLim').value=S.sugLim||50;
- $('segTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(S.theme||'auto'))));
- renderCombos();
- if($('hiddenFoodFilter'))$('hiddenFoodFilter').value='';if($('hiddenFoodsCard'))$('hiddenFoodsCard').classList.add('hide');if($('hiddenChev'))$('hiddenChev').style.transform='';renderHiddenFoods();
- showSetSub('main');
- location.hash='#nastaveni';
- scrollTo({top:0});
-});
-$('backFromSet').addEventListener('click',()=>{
- if(SET_SUB!=='main'){showSetSub('main');return;}
- location.hash=PREV_HASH==='#nastaveni'?'#jidlo':PREV_HASH;
-});
-$('goSetDisplay').addEventListener('click',()=>showSetSub('display'));
-$('goSetCombos').addEventListener('click',()=>showSetSub('combos'));
-$('rngSc').addEventListener('input',e=>{S.sc=e.target.value;applyUI();save();});
-$('rngNh').addEventListener('input',e=>{S.nh=e.target.value;applyUI();save();});
-seg('segTheme','theme',()=>{applyUI();save();});
-$('setSugLim').addEventListener('input',()=>{const v=num('setSugLim');S.sugLim=v>0?v:50;day();save();});
-$('cbAdd').addEventListener('click',()=>{const n=$('cbN').value.trim(),k=num('cbK'),p=num('cbP')||0;if(!n||!(k>0))return;S.combos.push({n,u:'sada',k,p,t:num('cbT')||0,c:num('cbC')||0});['cbN','cbK','cbP'].forEach(i=>$(i).value='');$('cbT').value='0';$('cbC').value='0';renderCombos();save();});
-$('comboList').addEventListener('click',e=>{const b=e.target.closest('button[data-cdel]');if(!b)return;S.combos.splice(Number(b.dataset.cdel),1);renderCombos();save();});
-$('wStartSet').addEventListener('click',()=>{if(confirm('Opravdu chceš přepsat začátek plánu na dnešní datum?')){S.start={d:TODAY,w:num('w')};calc();location.hash='#vaha';}});
-
-
-if(!S.anchors)S.anchors={};
-if(!S.naps)S.naps={};
-let LOG_OPEN=false;
-
-if($('toggleLog'))$('toggleLog').addEventListener('click',()=>{
- LOG_OPEN=!LOG_OPEN;
- $('toggleLog').setAttribute('aria-expanded',String(LOG_OPEN));
- $('dList').classList.toggle('hide',!LOG_OPEN);
-});
-
-function parseTimeMin(t){const[h,m]=String(t||'06:00').split(':').map(Number);return (h||0)*60+(m||0);}
-function calcSleepHours(t1,t2){
- let m1=parseTimeMin(t1),m2=parseTimeMin(t2);
- let diff=m2-m1;
- if(diff<=0)diff+=1440;
- return Math.round((diff/60)*10)/10;
-}
-
-function getAwakeHours(d){
- const anc=S.anchors[d]||{wake:'06:00',end:null};
- const wMin=parseTimeMin(anc.wake);
- if(anc.end){
-  let diff=parseTimeMin(anc.end)-wMin;
-  if(diff<=0)diff+=1440;
-  return Math.max(8,Math.min(24,Math.round((diff/60)*10)/10));
- }
- if(d===TODAY){
-  const now=new Date(),nMin=now.getHours()*60+now.getMinutes();
-  let diff=nMin-wMin;
-  if(diff<0)diff+=1440;
-  return Math.max(1,Math.round((diff/60)*10)/10);
- }
- return 16;
-}
-
-function getShiftTarget(d){
- const anc=S.anchors[d];
- if(!anc)return R.k;
- const awake=getAwakeHours(d);
- const extraH=Math.max(0,awake-16);
- const bonus=Math.min(250,Math.round(extraH*75));
- return r5(R.k+bonus);
-}
-
-function updateAnchorUI(){
- const anc=S.anchors[DAY]||{wake:'06:00',sleepH:slH(S.sleep[DAY]),end:null};
- const naps=S.naps[DAY]||[];
- const napSum=naps.reduce((a,x)=>a+x.h,0);
- const awake=getAwakeHours(DAY);
- const dynK=getShiftTarget(DAY);
- const L=S.log[DAY]||[];
- const eaten=L.reduce((a,b)=>a+b.k*(b.m||1),0);
- const rem=dynK-eaten;
-
- if($('dLbl')){
-  $('dLbl').textContent=(DAY===TODAY?'Dnes zapsáno':'Zapsáno '+dLabel(DAY))+' ('+L.length+')';
-  $('dList').classList.toggle('hide',!LOG_OPEN);
- }
- if($('dSubAnchor')){
-  $('dSubAnchor').textContent=anc.end?`blok ${anc.wake} – ${anc.end} (${fmt(awake,1)} h)`:`bdíš od ${anc.wake} (${fmt(awake,1)} h)`;
- }
- if($('anchorTxt')){
-  let txt=`Start ${anc.wake}`;
-  if(anc.sleepH)txt+=` · spánek ${fmt(anc.sleepH,1)} h`;
-  if(napSum>0)txt+=` (+${fmt(napSum,1)} h šlofík)`;
-  $('anchorTxt').textContent=txt;
- }
- if($('shiftRem')){
-  $('shiftRem').textContent=(rem>=0?'Zbývá '+fmt(rem):'Přes '+fmt(-rem))+' kcal';
-  $('shiftRem').style.color=rem>=0?'var(--ok)':'var(--warn)';
-  $('shiftSub').textContent=`${fmt(eaten)} / ${fmt(dynK)} kcal${dynK>R.k?' (+'+fmt(dynK-R.k)+' za délku dne)':''}`;
- }
- const wk=weekDays(DAY).filter(x=>x<=TODAY);
- let wkBudget=0,wkEaten=0;
- wk.forEach(x=>{
-  wkBudget+=getShiftTarget(x);
-  wkEaten+=(S.log[x]||[]).reduce((a,b)=>a+b.k*(b.m||1),0);
- });
- const wkBal=wkBudget-wkEaten;
- if($('weekRem')){
-  $('weekRem').textContent=(wkBal>=0?'+'+fmt(wkBal):'−'+fmt(-wkBal))+' kcal';
-  $('weekRem').style.color=wkBal>=0?'var(--ok)':'var(--warn)';
-  $('weekSub').textContent=`týden ${fmt(wkEaten)} / ${fmt(wkBudget)} kcal`;
- }
-}
-
-const origDay=day;
-day=function(){
- origDay();
- updateAnchorUI();
-};
-day();
-
-function updateSlPreview(){
- const dur=calcSleepHours($('slFrom').value,$('slTo').value);
- const isMain=dur>=4;
- $('slForceMain').checked=isMain;
- $('slCalcDur').textContent=`Délka: ${fmt(dur,1)} h (${isMain?'hlavní spánek – nový den':'šlofík do dnešního dne'})`;
-}
-
-if($('openSleepSheet'))$('openSleepSheet').addEventListener('click',()=>{
- const anc=S.anchors[DAY]||{};
- $('slFrom').value=anc.bed||'22:30';
- $('slTo').value=anc.wake||'06:00';
- updateSlPreview();
- const naps=S.naps[DAY]||[];
- $('dayNaps').innerHTML=naps.map((n,i)=>`<span class="nap-chip">Šlofík ${n.from}–${n.to} (${fmt(n.h,1)} h) <b style="cursor:pointer" data-ndel="${i}">×</b></span>`).join('');
- $('slSheet').classList.remove('hide');
-});
-if($('closeSlSheet'))$('closeSlSheet').addEventListener('click',()=>$('slSheet').classList.add('hide'));
-if($('slSheet'))$('slSheet').addEventListener('click',e=>{if(e.target.id==='slSheet')$('slSheet').classList.add('hide');});
-if($('slFrom'))$('slFrom').addEventListener('input',updateSlPreview);
-if($('slTo'))$('slTo').addEventListener('input',updateSlPreview);
-if($('slForceMain'))$('slForceMain').addEventListener('change',e=>{
- const dur=calcSleepHours($('slFrom').value,$('slTo').value);
- $('slCalcDur').textContent=`Délka: ${fmt(dur,1)} h (${e.target.checked?'hlavní spánek – nový den':'šlofík do dnešního dne'})`;
-});
-if($('dayNaps'))$('dayNaps').addEventListener('click',e=>{
- const b=e.target.closest('[data-ndel]');if(!b)return;
- S.naps[DAY].splice(Number(b.dataset.ndel),1);
- const totalSl=(S.anchors[DAY]?.sleepH||0)+(S.naps[DAY]||[]).reduce((a,x)=>a+x.h,0);
- if(totalSl>0)S.sleep[DAY]='h'+Math.round(totalSl*2)/2;
- save();day();sleep();$('openSleepSheet').click();
-});
-if($('saveSlSheet'))$('saveSlSheet').addEventListener('click',()=>{
- const from=$('slFrom').value,to=$('slTo').value;
- const dur=calcSleepHours(from,to);
- const isMain=$('slForceMain').checked;
- if(isMain){
-  const prevD=ymd(new Date(pd(DAY).getTime()-864e5));
-  if(S.anchors[prevD]&&!S.anchors[prevD].end)S.anchors[prevD].end=from;
-  S.anchors[DAY]={bed:from,wake:to,sleepH:dur,end:null};
-  const napSum=(S.naps[DAY]||[]).reduce((a,x)=>a+x.h,0);
-  S.sleep[DAY]='h'+Math.round((dur+napSum)*2)/2;
- }else{
-  S.naps[DAY]=S.naps[DAY]||[];
-  S.naps[DAY].push({from,to,h:dur});
-  const baseH=S.anchors[DAY]?.sleepH||slH(S.sleep[DAY])||0;
-  const napSum=S.naps[DAY].reduce((a,x)=>a+x.h,0);
-  S.sleep[DAY]='h'+Math.round((baseH+napSum)*2)/2;
- }
- $('slSheet').classList.add('hide');
- save();day();sleep();
-});
-
-
-const dFullLabel=d=>{
- const dt=pd(d);
- const dayStr=dt.toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric'});
- if(d===TODAY)return 'Dnes · '+dayStr;
- const yest=ymd(new Date(pd(TODAY).getTime()-864e5));
- if(d===yest)return 'Včera · '+dayStr;
- return dayStr;
-};
-
-const prevUpdateAnchor=updateAnchorUI;
-updateAnchorUI=function(){
- prevUpdateAnchor();
- if($('dTitle'))$('dTitle').textContent=dFullLabel(DAY);
-};
-day();
-
-function renderSleepOverview(){
- const anc=S.anchors[DAY];
- const naps=S.naps[DAY]||[];
- let html='<div class="mute small" style="margin-bottom:6px">Zapsáno pro <b>'+dFullLabel(DAY)+'</b>:</div><ul class="list" style="margin-top:0">';
- if(anc&&anc.sleepH){
-  html+=`<li><span><b>Hlavní spánek (start dne)</b><br><span class="mute small">${anc.bed||'–'} – ${anc.wake} (${fmt(anc.sleepH,1)} h)</span></span><button type="button" class="x" id="delMainSl" aria-label="Smazat">×</button></li>`;
- }else{
-  html+='<li class="mute small">Hlavní spánek zatím nezadán (počítá se výchozí start 06:00).</li>';
- }
- naps.forEach((n,i)=>{
-  html+=`<li><span><b>Šlofík</b><br><span class="mute small">${n.from} – ${n.to} (${fmt(n.h,1)} h)</span></span><button type="button" class="x" data-ndel="${i}" aria-label="Smazat">×</button></li>`;
- });
- html+='</ul>';
- if($('slDayOverview'))$('slDayOverview').innerHTML=html;
-}
-
-updateSlPreview=function(){
- const dur=calcSleepHours($('slFrom').value,$('slTo').value);
- if($('slCalcDur'))$('slCalcDur').textContent=`Délka spánku: ${fmt(dur,1)} h`;
-};
-
-$('openSleepSheet').onclick=()=>{
- const anc=S.anchors[DAY]||{};
- $('slSheetTitle').textContent='Spánek · '+dFullLabel(DAY);
- $('slFrom').value=anc.bed||'22:00';
- $('slTo').value=anc.wake||'05:30';
- updateSlPreview();
- renderSleepOverview();
- $('slSheet').classList.remove('hide');
-};
-
-if($('slDayOverview'))$('slDayOverview').addEventListener('click',e=>{
- if(e.target.id==='delMainSl'){
-  delete S.anchors[DAY];
-  const napSum=(S.naps[DAY]||[]).reduce((a,x)=>a+x.h,0);
-  if(napSum>0)S.sleep[DAY]='h'+Math.round(napSum*2)/2;
-  else delete S.sleep[DAY];
-  save();day();sleep();renderSleepOverview();
-  return;
- }
- const b=e.target.closest('[data-ndel]');
- if(b){
-  S.naps[DAY].splice(Number(b.dataset.ndel),1);
-  const totalSl=(S.anchors[DAY]?.sleepH||0)+(S.naps[DAY]||[]).reduce((a,x)=>a+x.h,0);
-  if(totalSl>0)S.sleep[DAY]='h'+Math.round(totalSl*2)/2;
-  else delete S.sleep[DAY];
-  save();day();sleep();renderSleepOverview();
- }
-});
-
-if($('saveMainSleep'))$('saveMainSleep').addEventListener('click',()=>{
- const from=$('slFrom').value,to=$('slTo').value;
- const dur=calcSleepHours(from,to);
- const prevD=ymd(new Date(pd(DAY).getTime()-864e5));
- if(S.anchors[prevD]&&!S.anchors[prevD].end)S.anchors[prevD].end=from;
- S.anchors[DAY]={bed:from,wake:to,sleepH:dur,end:null};
- const napSum=(S.naps[DAY]||[]).reduce((a,x)=>a+x.h,0);
- S.sleep[DAY]='h'+Math.round((dur+napSum)*2)/2;
- $('slSheet').classList.add('hide');
- save();day();sleep();
-});
-
-if($('saveNapSleep'))$('saveNapSleep').addEventListener('click',()=>{
- const from=$('slFrom').value,to=$('slTo').value;
- const dur=calcSleepHours(from,to);
- S.naps[DAY]=S.naps[DAY]||[];
- S.naps[DAY].push({from,to,h:dur});
- const baseH=S.anchors[DAY]?.sleepH||slH(S.sleep[DAY])||0;
- const napSum=S.naps[DAY].reduce((a,x)=>a+x.h,0);
- S.sleep[DAY]='h'+Math.round((baseH+napSum)*2)/2;
- $('slSheet').classList.add('hide');
- save();day();sleep();
-});
-
-
-getAwakeHours=function(d){
- const anc=S.anchors[d]||{wake:'06:00',end:null};
- const wMin=parseTimeMin(anc.wake);
- if(anc.end){
-  let diff=parseTimeMin(anc.end)-wMin;
-  if(diff<=0)diff+=1440;
-  return Math.max(6,Math.min(26,Math.round((diff/60)*10)/10));
- }
- if(d===TODAY){
-  const now=new Date(),nMin=now.getHours()*60+now.getMinutes();
-  let diff=nMin-wMin;
-  if(diff<0)diff+=1440;
-  return Math.max(1,Math.round((diff/60)*10)/10);
- }
- return 16;
-};
-
-updateAnchorUI=function(){
- const anc=S.anchors[DAY]||{wake:'06:00',sleepH:slH(S.sleep[DAY]),end:null};
- const naps=S.naps[DAY]||[];
- const napSum=naps.reduce((a,x)=>a+x.h,0);
- const awake=getAwakeHours(DAY);
- const dynK=getShiftTarget(DAY);
- const L=S.log[DAY]||[];
- const eaten=L.reduce((a,b)=>a+b.k*(b.m||1),0);
- const rem=dynK-eaten;
-
- if($('dTitle'))$('dTitle').textContent=dFullLabel(DAY);
- if($('dayCardLbl'))$('dayCardLbl').textContent=DAY===TODAY?'Dnešní den':'Ten den';
- if($('dLbl')){
-  $('dLbl').textContent=(DAY===TODAY?'Dnes zapsáno':'Zapsáno '+dLabel(DAY))+' ('+L.length+')';
-  $('dList').classList.toggle('hide',!LOG_OPEN);
- }
- if($('dSubAnchor')){
-  $('dSubAnchor').textContent=anc.end
-   ?`Den trval ${fmt(awake,1)} h (${anc.wake} → ${anc.end})`
-   :`Vzhůru od ${anc.wake} (${fmt(awake,1)} h)`;
- }
- if($('anchorTxt')){
-  let txt=`Start ${anc.wake}`;
-  if(anc.sleepH)txt+=` · spánek ${fmt(anc.sleepH,1)} h`;
-  if(napSum>0)txt+=` (+${fmt(napSum,1)} h šlofík)`;
-  $('anchorTxt').textContent=txt;
- }
- if($('shiftRem')){
-  $('shiftRem').textContent=(rem>=0?'Zbývá '+fmt(rem):'Přes '+fmt(-rem))+' kcal';
-  $('shiftRem').style.color=rem>=0?'var(--ok)':'var(--warn)';
-  $('shiftSub').textContent=`${fmt(eaten)} / ${fmt(dynK)} kcal${dynK>R.k?' (+'+fmt(dynK-R.k)+' za delší den)':''}`;
- }
- // Tydenni konto: pocita jen dny v tydnu, kdy se opravdu zapisovalo jidlo
- const wk=weekDays(DAY).filter(x=>x<=TODAY && (S.log[x]||[]).length>0);
- let wkBudget=0,wkEaten=0;
- wk.forEach(x=>{
-  wkBudget+=getShiftTarget(x);
-  wkEaten+=(S.log[x]||[]).reduce((a,b)=>a+b.k*(b.m||1),0);
- });
- const wkBal=wkBudget-wkEaten;
- if($('weekRem')){
-  $('weekRem').textContent=wk.length?((wkBal>=0?'+'+fmt(wkBal):'−'+fmt(-wkBal))+' kcal'):'–';
-  $('weekRem').style.color=wkBal>=0?'var(--ok)':'var(--warn)';
-  $('weekSub').textContent=wk.length?`týden (${wk.length} d): ${fmt(wkEaten)} / ${fmt(wkBudget)}`:'zatím bez zápisu';
- }
-};
-
-const prevRenderSl=renderSleepOverview;
-renderSleepOverview=function(){
- prevRenderSl();
- const anc=S.anchors[DAY];
- if(anc&&$('slDayOverview')){
-  const awake=getAwakeHours(DAY);
-  const info=anc.end
-   ?`Den trval <b>${fmt(awake,1)} h</b> (od probuzení v ${anc.wake} do usnutí v ${anc.end}).`
-   :`Den běží od <b>${anc.wake}</b> (zatím vzhůru ${fmt(awake,1)} h).`;
-  $('slDayOverview').insertAdjacentHTML('afterbegin',`<div class="note" style="margin-bottom:10px">${info}</div>`);
- }
-};
-
-day();
-
-
-if(!S.garminSleepSeeded20261209){
- S.anchors=S.anchors||{};
- S.sleep=S.sleep||{};
- S.anchors['2026-12-04']={bed:'22:40',wake:'06:34',sleepH:7.9,end:'22:18'};
- S.sleep['2026-12-04']='h8';
- S.anchors['2026-12-05']={bed:'22:18',wake:'06:41',sleepH:8.4,end:'22:13'};
- S.sleep['2026-12-05']='h8.5';
- S.anchors['2026-12-06']={bed:'22:13',wake:'07:28',sleepH:9.3,end:'02:48'};
- S.sleep['2026-12-06']='h9.5';
- S.anchors['2026-12-07']={bed:'02:48',wake:'03:44',sleepH:0.9,end:'17:52'};
- S.sleep['2026-12-07']='h1';
- S.anchors['2026-12-08']={bed:'17:52',wake:'23:53',sleepH:6.0,end:'22:00'};
- S.sleep['2026-12-08']='h6';
- S.anchors['2026-12-09']={bed:'22:00',wake:'03:30',sleepH:5.5,end:null};
- S.sleep['2026-12-09']='h5.5';
- S.garminSleepSeeded20261209=true;
- save();
-}
-day();
-
-
-day=function(){
- const dynK=getShiftTarget(DAY);
- const origK=R.k;
- R.k=dynK;
- origDay();
- R.k=origK;
-
- const anc=S.anchors[DAY]||{wake:'06:00',sleepH:slH(S.sleep[DAY]),end:null};
- const naps=S.naps[DAY]||[];
- const napSum=naps.reduce((a,x)=>a+x.h,0);
- const awake=getAwakeHours(DAY);
- const L=S.log[DAY]||[];
-
- if($('dTitle'))$('dTitle').textContent=dFullLabel(DAY);
- if($('dSubAnchor')){
-  $('dSubAnchor').textContent=anc.end
-   ?`Den trval ${fmt(awake,1)} h (${anc.wake} → ${anc.end})`
-   :`Vzhůru od ${anc.wake} (${fmt(awake,1)} h)`;
- }
- if($('anchorTxt')){
-  const slTotal=(anc.sleepH||0)+napSum;
-  $('anchorTxt').textContent=slTotal>0
-   ?`Spánek ${fmt(slTotal,1)} h · start ${anc.wake}`
-   :`Start ${anc.wake} · spánek nezadán`;
- }
- if($('dLbl')){
-  $('dLbl').textContent=(DAY===TODAY?'Dnes zapsáno':'Zapsáno '+dLabel(DAY))+' ('+L.length+')';
-  $('dList').classList.toggle('hide',!LOG_OPEN);
- }
- if(dynK>origK&&$('dBars')){
-  $('dBars').insertAdjacentHTML('beforeend',`<div class="mute small" style="margin-top:-4px;color:var(--acc)">Limit navýšen o +${fmt(dynK-origK)} kcal, protože den trval ${fmt(awake,1)} h.</div>`);
- }
-};
-day();
-
-
-
-
-
-
-
-
-let _lastNavTap=0;
-document.querySelectorAll('#nav a').forEach(a=>{
- a.addEventListener('click',e=>{
-  const now=Date.now();
-  const isCurrent=a.getAttribute('aria-current')==='true';
-  if(isCurrent){
-   e.preventDefault();
-   if(window.scrollY>20 || (now-_lastNavTap)<500){
-    window.scrollTo({top:0,behavior:'smooth'});
-   }
-  }
-  _lastNavTap=now;
- });
-});
-
-
-window._bkApplyRaw=raw=>{
- raw=String(raw||'').trim();
- if(!raw)throw new Error('Schránka je prázdná');
- if(raw.startsWith('"')&&raw.endsWith('"'))raw=JSON.parse(raw);
- const parsed=JSON.parse(raw);
- if(!parsed||typeof parsed!=='object')throw new Error('Neplatný formát dat');
- parsed.t=Date.now();
- localStorage.setItem("b7calc",JSON.stringify(parsed));
- S=Object.assign(DEF(),parsed);
- refresh();applyUI();day();
- const dCnt=Object.keys(S.log||{}).filter(k=>(S.log[k]||[]).length>0).length;
- const wCnt=(S.wts||[]).length;
- const msg='Data úspěšně obnovena! Načteno '+dCnt+' dní jídel a '+wCnt+' záznamů váhy.';
- const m=$('bkMsg');if(m){m.textContent=msg;m.classList.remove('hide');}
- alert(msg);
-};
-
-window._bkCopy=async()=>{
- const data=localStorage.getItem("b7calc")||JSON.stringify(S);
- const m=$('bkMsg');
- try{
-  await navigator.clipboard.writeText(data);
-  if(m){m.textContent='Záloha zkopírována do schránky. Teď ji v druhé aplikaci jen vlož.';m.classList.remove('hide');}
- }catch(e){
-  const ta=document.createElement('textarea');
-  ta.value=data;ta.style.position='fixed';ta.style.opacity='0';
-  document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();
-  if(m){m.textContent='Záloha zkopírována do schránky.';m.classList.remove('hide');}
- }
-};
-
-window._bkPaste=async()=>{
- try{
-  let txt='';
-  if(navigator.clipboard&&navigator.clipboard.readText){
-   try{txt=await navigator.clipboard.readText();}catch(e){}
-  }
-  if(!txt){
-   txt=prompt('Podrž prst v poli níže, klepni na Vložit a potvrď OK:')||'';
-  }
-  if(!txt.trim())return;
-  window._bkApplyRaw(txt);
- }catch(err){
-  alert('Chyba při vkládání zálohy: '+err.message);
- }
-};
-
-
-
-
-
-}
+})();
 </script>
 </body>
 </html>
