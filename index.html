@@ -939,6 +939,7 @@ function qfAdd(toList){
  const q=qfRead(),msg=t=>{$('qfMsg').textContent=t;$('qfMsg').classList.remove('hide');};
  if(!q.n){msg('Doplň název jídla.');$('qfN').focus();return;}
  if(!(q.k>=0)){msg('Doplň kalorie na 100 g (např. 320).');$('qfK').focus();return;}
+ for(const[v,id,l]of[[q.p,'qfP','Bílkoviny'],[q.t,'qfF','Tuky'],[q.c,'qfS','Cukry']])if(v>100){msg(l+' na 100 g nemůžou být přes 100 g. Zkontroluj hodnotu.');$(id).focus();return;}
  const g=q.g||100;
  if(toList){S.prod.push({n:q.n,k:q.k,p:q.p,t:q.t,c:q.c,pkg:q.g,un:q.g?'kus':'',cnt:q.g?1:0});S.hidden=S.hidden.filter(x=>x!==q.n);prods();}
  $('qfSheet').classList.add('hide');$('foodFilter').value='';
@@ -1055,6 +1056,7 @@ function saveProd(eat){
  const n=$('pN').value.replace(/\s+/g,' ').trim(),k=num('pK'),p=num('pP'),t=num('pT'),c=num('pS'),pkg=num('pG'),cnt=num('pCnt'),un=$('pU').value;
  if(!n){$('phMsg').textContent='Doplň název.';$('pN').focus();return;}
  if(!(k>=0)){$('phMsg').textContent='Doplň kalorie na 100 g.';$('pK').focus();return;}
+ for(const[v,id,l]of[[p,'pP','Bílkoviny'],[t,'pT','Tuky'],[c,'pS','Cukry']])if(v>100){$('phMsg').textContent=l+' na 100 g nemůžou být přes 100 g. Zkontroluj hodnotu.';$(id).focus();return;}
  const z=v=>v>0?v:0;
  const item={n,k,p:z(p),t:z(t),c:z(c),pkg:z(pkg),un,cnt:un?z(cnt):0};
  let idx;
