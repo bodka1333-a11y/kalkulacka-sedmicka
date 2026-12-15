@@ -986,20 +986,20 @@ function hist(){
   const row=(l,v)=>`<span>${l}</span><b>${v}</b>`;
   const eat=got.reduce((a,x)=>a+x.k,0),plan=got.reduce((a,x)=>a+shiftTarget(x.d),0),diff=plan-eat;
   const nb=v=>fmt(v).replace(/ /g,'\u00a0');
-  const flex='display:flex;justify-content:space-between;gap:12px;align-items:baseline';
+  const flex='display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline';
   let h='<h2>Týdenní bilance (Po–Ne)</h2>';
   if(!got.length)h+='<div class="mute small">V tomhle týdnu zatím nic zapsáno.</div>';
   else{
    const left=items.length-got.length,res=-diff;
-   h+=`<div style="${flex}"><span>Snědeno / plán za zapsané dny</span><b style="white-space:nowrap">${nb(eat)} / ${nb(plan)}&nbsp;kcal</b></div>`;
+   h+=`<div style="${flex}"><span>Snědeno / plán za zapsané dny</span><b style="flex:1;text-align:right">${nb(eat)} / ${nb(plan)}&nbsp;kcal</b></div>`;
    h+=diff>=0?`<div class="note" style="color:var(--ok);font-weight:600">${left>0?`Rezerva +${nb(diff)} kcal k dobru (zbývá ${nb(left*R.k+diff)} kcal na zbývajících ${left} ${left===1?'den':left<5?'dny':'dní'} týdne)`:`Rezerva +${nb(diff)} kcal nad rámec plánovaného hubnutí`}</div>`
     :`<div class="note" style="color:var(--warn);font-weight:600">Přes plán +${nb(-diff)} kcal</div>`;
    const pr=got.reduce((a,x)=>a+x.p,0);
-   h+=`<div style="${flex};margin-top:12px"><span>Bílkoviny za týden</span><b style="text-align:right">${nb(pr)}&nbsp;g · průměr ${nb(pr/got.length)}&nbsp;g/den z cíle ${nb(R.p)}&nbsp;g</b></div>`;
+   h+=`<div style="${flex};margin-top:12px"><span>Bílkoviny za týden</span><b style="flex:1;text-align:right">${nb(pr)}&nbsp;g · průměr ${nb(pr/got.length)}&nbsp;g/den z cíle ${nb(R.p)}&nbsp;g</b></div>`;
    const gd=got.filter(x=>S.gar[x.d]&&S.gar[x.d].kc);
    if(gd.length){const bal=gd.reduce((a,x)=>a+x.k-gCorr(S.gar[x.d].kc),0),g=Math.abs(Math.round(bal/7.7));
     const dn=gd.length===1?'den':gd.length<5?'dny':'dní';
-    h+=`<div style="${flex};margin-top:12px"><span style="white-space:nowrap">Bilance proti hodinkám (${gd.length}&nbsp;${dn})</span><b style="text-align:right">${bal<=0?`spáleno o ${nb(-bal)} kcal víc (≈ ${nb(g)} g tuku)`:`snědeno o ${nb(bal)} kcal víc (≈ ${nb(g)} g tuku navíc)`}</b></div>`;}
+    h+=`<div style="${flex};margin-top:12px"><span>Hodinky (${gd.length}&nbsp;${dn})</span><b style="flex:1;text-align:right">${bal<=0?`spáleno o ${nb(-bal)} kcal víc (≈ ${nb(g)} g tuku)`:`snědeno o ${nb(bal)} kcal víc (≈ ${nb(g)} g tuku navíc)`}</b></div>`;}
   }
   cw.innerHTML=h;
  }
