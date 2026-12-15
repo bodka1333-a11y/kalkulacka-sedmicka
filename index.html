@@ -118,8 +118,8 @@ nav a[aria-current=true]{color:var(--acc)}
 .foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .food{position:relative;min-height:68px;padding:10px 12px;border-radius:16px;border:0;background:var(--fill);text-align:left;display:grid;gap:2px;transition:transform .12s}
 .food:active{transform:scale(.96)}
-.editcat .food.mine{outline:2px dashed var(--acc);outline-offset:-2px}
-.editcat .food:not(.mine){opacity:.45}
+.editcat .food{outline:2px dashed var(--acc);outline-offset:-2px}
+.btn.bad,.ghost.bad{color:var(--bad)}
 .food small{font-weight:500;color:var(--mute);font-size:13px}
 .food.on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
 .food .cnt{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--acc);color:var(--accInk);font:700 13px/26px var(--font);text-align:center}
@@ -318,6 +318,7 @@ nav a[aria-current=true]{color:var(--acc)}
   <div class="last mt" id="dLast"></div>
   <div class="row mt"><button type="button" class="ghost sm" id="catEdit" aria-pressed="false">Upravit kategorie</button><span class="mute small hide" id="catHint">Klepni na vlastní jídlo (s rámečkem) a vyber kategorii.</span></div>
   <div id="foods"></div>
+  <div id="foodsRestore" class="mt" style="text-align:center"></div>
   <button type="button" class="acc-btn" id="toggleLog" aria-expanded="false"><span id="dLbl">Dnes zapsáno (0)</span><span class="chev">▾</span></button>
   <ul class="list hide" id="dList"></ul>
   <p class="mute small">Hodnoty jsou orientační, podle obalů a běžných tabulek. Každý den začíná od nuly, včerejšek zůstane uložený.</p>
@@ -503,6 +504,7 @@ nav a[aria-current=true]{color:var(--acc)}
  <div class="sheet-head"><h2 id="catT">Přesunout do kategorie</h2><button type="button" class="ghost sm" id="catX">Zavřít</button></div>
  <div class="mute small" id="catN"></div>
  <div class="sheet-acts" id="catBtns"></div>
+ <div class="sheet-acts"><button type="button" class="ghost bad" id="catDel">Odstranit ze seznamu</button></div>
 </div></div>
 <div class="sheet hide" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sbox">
  <h3 id="shT"></h3><div class="mute small" id="shI"></div>
@@ -650,7 +652,7 @@ const foodCat=n=>{const x=norm(n);
 /* =====================================================================
    STAV A UKLÁDÁNÍ (localStorage "b7calc", volitelně cloud)
    ===================================================================== */
-const DEF=()=>({lastBackup:null,sex:'m',mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[],hidden:[],anchors:{},naps:{},gar:{}});
+const DEF=()=>({foodCat:{},hiddenFoods:[],lastBackup:null,sex:'m',mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[],hidden:[],anchors:{},naps:{},gar:{}});
 let TODAY=ymd(new Date()),DAY=TODAY;
 let S=DEF(),FRESH=true;
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&typeof x==='object'){S=Object.assign(S,x);FRESH=!x.t;}}catch(e){}
@@ -862,7 +864,7 @@ const guessCat=n=>{const x=norm(n);
  if(/sunk|mortadel|protein|tvaroh|syr|vejce|jogurt|kefir|skyr/.test(x))return 0;
  if(/vanocka|rohlik|chleb|houska|buchta|toust|loupak|kaiser/.test(x))return 1;
  return 3;};
-const catOf=f=>{const c=f.cat;return c!=null&&c!==''&&CATS[c]!=null?Number(c):f.mine?guessCat(f.n):foodCat(f.n);};
+const catOf=f=>{const c=f.mine?f.cat:(S.foodCat||{})[f.n];return c!=null&&c!==''&&CATS[c]!=null?Number(c):f.mine?guessCat(f.n):foodCat(f.n);};
 let EDITCAT=false,CAT_TARGET=null;
 /* všechny potraviny: pevné + staré vlastní + moje produkty, česky abecedně */
 function allFoods(){
@@ -900,11 +902,13 @@ function renderFoods(){
  $('foods').classList.toggle('editcat',EDITCAT);
  const L=S.log[DAY]||[],q=norm($('foodFilter').value),hidden=S.hidden||[];
  const cnt=f=>sum(L.filter(e=>e.n===f.n&&(f.per||e.u===f.u)),mult);
- const list=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!hidden.includes(f.n)&&(!q||norm(f.n).includes(q)));
+ const list=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!hidden.includes(f.n)&&!(S.hiddenFoods||[]).includes(f.n)&&(!q||norm(f.n).includes(q)));
  const btn=f=>{const c=cnt(f);return `<button type="button" class="food${c?' on':''}${f.mine?' mine':''}" data-i="${f._i}"><span>${esc(f.n)}</span><small>${f.per?esc(f.u)+' · '+fmt(f.k)+' kcal/100 g':esc(f.u)+' · '+fmt(f.k)+' kcal · '+fmt(f.p)+' g'}</small>${c?`<span class="cnt">${mf(c)}×</span>`:''}</button>`;};
  if(q)$('foods').innerHTML=`<div class="foods">${list.length?list.map(btn).join(''):'<div class="mute small empty">Nic nenalezeno. Přidej ho přes „+ Nové jídlo“.</div>'}</div>`;
  else $('foods').innerHTML=CATS.map((name,ci)=>{const items=list.filter(f=>catOf(f)===ci);
   return items.length?`<div class="mute small cat-h">${name}</div><div class="foods">${items.map(btn).join('')}</div>`:'';}).join('');
+ const hn=(S.hiddenFoods||[]).length;
+ $('foodsRestore').innerHTML=hn?`<button type="button" class="ghost sm" id="restoreHidden" style="border:0;background:none;color:var(--mute);text-decoration:underline">Obnovit skryté položky (${hn})</button>`:'';
 }
 function logClick(e){
  const b=e.target.closest('button');if(!b)return;const L=S.log[DAY];
@@ -946,11 +950,16 @@ function openCatPicker(f){CAT_TARGET=f;const cur=catOf(f);
  $('catBtns').innerHTML=CATS.map((c,i)=>`<button type="button" class="${i===cur?'btn':'ghost'}" data-c="${i}">${c}${i===cur?' ✓':''}</button>`).join('');
  $('catSheet').classList.remove('hide');}
 function setCat(i){const f=CAT_TARGET;if(!f)return;
- const o=f.pi!=null?S.prod[f.pi]:S.custom[f.ci];if(o)o.cat=i;
+ if(f.mine){const o=f.pi!=null?S.prod[f.pi]:S.custom[f.ci];if(o)o.cat=i;}else{S.foodCat=S.foodCat||{};S.foodCat[f.n]=i;}
  CAT_TARGET=null;$('catSheet').classList.add('hide');renderFoods();save();}
+function delFood(){const f=CAT_TARGET;if(!f)return;
+ if(!confirm('Odstranit „'+f.n+'“ ze seznamu?'+(f.mine?' Položka se smaže natrvalo.':' Půjde vrátit odkazem dole pod seznamem.')))return;
+ if(f.mine){if(f.pi!=null){S.prod.splice(f.pi,1);editIdx=-1;$('pForm').classList.add('hide');prods();}else S.custom.splice(f.ci,1);}
+ else{S.hiddenFoods=S.hiddenFoods||[];if(!S.hiddenFoods.includes(f.n))S.hiddenFoods.push(f.n);}
+ CAT_TARGET=null;$('catSheet').classList.add('hide');day();save();}
 function setEditCat(on){EDITCAT=on;$('catEdit').setAttribute('aria-pressed',String(on));$('catEdit').textContent=on?'Hotovo':'Upravit kategorie';$('catHint').classList.toggle('hide',!on);renderFoods();}
 function foodClick(e){const b=e.target.closest('button[data-i]');if(!b)return;const f=allFoods()[b.dataset.i];if(!f)return;
- if(EDITCAT){if(f.mine)openCatPicker(f);return;}
+ if(EDITCAT){openCatPicker(f);return;}
  if(f.sz)return openSized(f);
  if(f.per)return openSheet(f.pi);
  addLog({n:f.n,u:f.u,k:f.k,p:f.p,t:f.t,c:f.c});}
@@ -1280,6 +1289,8 @@ on('shX','click',()=>$('sheet').classList.add('hide'));
 /* rychlé zadání */
 on('openQuick','click',openQuick);
 on('catEdit','click',()=>setEditCat(!EDITCAT));
+on('catDel','click',delFood);
+$('foodsRestore').addEventListener('click',e=>{if(e.target.closest('#restoreHidden')){S.hiddenFoods=[];renderFoods();save();}});
 on('catX','click',()=>$('catSheet').classList.add('hide'));
 $('catSheet').addEventListener('click',e=>{if(e.target===$('catSheet'))$('catSheet').classList.add('hide');const b=e.target.closest('button[data-c]');if(b)setCat(Number(b.dataset.c));});
 on('qfX','click',()=>$('qfSheet').classList.add('hide'));
