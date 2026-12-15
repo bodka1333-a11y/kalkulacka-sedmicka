@@ -316,7 +316,7 @@ nav a[aria-current=true]{color:var(--acc)}
   </div>
   <div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div>
   <div class="last mt" id="dLast"></div>
-  <div class="row mt"><button type="button" class="ghost sm" id="catEdit" aria-pressed="false">Upravit kategorie</button><span class="mute small hide" id="catHint">Klepni na vlastní jídlo (s rámečkem) a vyber kategorii.</span></div>
+  <div class="row mt"><button type="button" class="ghost sm" id="catEdit" aria-pressed="false">Upravit kategorie</button><button type="button" class="ghost sm hide" id="catUndo">Zpět</button><span class="mute small hide" id="catHint">Klepni na vlastní jídlo (s rámečkem) a vyber kategorii.</span></div>
   <div id="foods"></div>
   <div id="foodsRestore" class="mt" style="text-align:center"></div>
   <button type="button" class="acc-btn" id="toggleLog" aria-expanded="false"><span id="dLbl">Dnes zapsáno (0)</span><span class="chev">▾</span></button>
@@ -865,7 +865,7 @@ const guessCat=n=>{const x=norm(n);
  if(/vanocka|rohlik|chleb|houska|buchta|toust|loupak|kaiser/.test(x))return 1;
  return 3;};
 const catOf=f=>{const c=f.mine?f.cat:(S.foodCat||{})[f.n];return c!=null&&c!==''&&CATS[c]!=null?Number(c):f.mine?guessCat(f.n):foodCat(f.n);};
-let EDITCAT=false,CAT_TARGET=null;
+let EDITCAT=false,CAT_TARGET=null,CAT_UNDO=[];
 /* všechny potraviny: pevné + staré vlastní + moje produkty, česky abecedně */
 function allFoods(){
  return FOODS.map(f=>{const[t,c]=ex(f[0],f[1]);const o={n:f[0],u:f[1],k:f[2],p:f[3],t,c};if(f[4]){o.per=1;o.sz=f[4];}return o;}).concat(
@@ -947,17 +947,30 @@ function sheetOk(){if(!(SH.g>0))return;const p=SH.p,g=SH.g,u=(SH.lab?SH.lab+' ·
  addLog({n:p.n,u,k:Math.round(p.k*g/100),p:Math.round(p.p*g/10)/10,t:Math.round((p.t||0)*g/10)/10,c:Math.round((p.c||0)*g/10)/10});}
 function openCatPicker(f){CAT_TARGET=f;const cur=catOf(f);
  $('catN').textContent=f.n;
- $('catBtns').innerHTML=CATS.map((c,i)=>`<button type="button" class="${i===cur?'btn':'ghost'}" data-c="${i}">${c}${i===cur?' ✓':''}</button>`).join('');
+ const own=f.mine?(f.cat!=null&&f.cat!==''):(S.foodCat||{})[f.n]!=null;
+ $('catBtns').innerHTML=CATS.map((c,i)=>`<button type="button" class="${i===cur?'btn':'ghost'}" data-c="${i}">${c}${i===cur?' ✓':''}</button>`).join('')+(own?'<button type="button" class="ghost" data-c="auto">Výchozí (podle názvu)</button>':'');
  $('catSheet').classList.remove('hide');}
-function setCat(i){const f=CAT_TARGET;if(!f)return;
- if(f.mine){const o=f.pi!=null?S.prod[f.pi]:S.custom[f.ci];if(o)o.cat=i;}else{S.foodCat=S.foodCat||{};S.foodCat[f.n]=i;}
+function catUndoUI(){const b=$('catUndo');if(!b)return;b.classList.toggle('hide',!(EDITCAT&&CAT_UNDO.length));b.textContent='Zpět ('+CAT_UNDO.length+')';}
+function catPush(e){CAT_UNDO.push(e);catUndoUI();return e;}
+function catUndoApply(e){
+ if(e.t==='cat'){const o=e.o;if(e.prev===undefined)delete o[e.k];else o[e.k]=e.prev;}
+ else if(e.t==='hide')S.hiddenFoods=(S.hiddenFoods||[]).filter(x=>x!==e.n);
+ else if(e.t==='del'){const arr=S[e.arr];arr.splice(Math.min(e.i,arr.length),0,e.item);if(e.arr==='prod')prods();}
+ const i=CAT_UNDO.indexOf(e);if(i>-1)CAT_UNDO.splice(i,1);
+ catUndoUI();day();save();}
+function setCat(v){const f=CAT_TARGET;if(!f)return;
+ const o=f.mine?(f.pi!=null?S.prod[f.pi]:S.custom[f.ci]):(S.foodCat=S.foodCat||{});
+ const k=f.mine?'cat':f.n;
+ if(o){catPush({t:'cat',o,k,prev:o[k]});if(v==='auto')delete o[k];else o[k]=Number(v);}
  CAT_TARGET=null;$('catSheet').classList.add('hide');renderFoods();save();}
 function delFood(){const f=CAT_TARGET;if(!f)return;
- if(!confirm('Odstranit „'+f.n+'“ ze seznamu?'+(f.mine?' Položka se smaže natrvalo.':' Půjde vrátit odkazem dole pod seznamem.')))return;
- if(f.mine){if(f.pi!=null){S.prod.splice(f.pi,1);editIdx=-1;$('pForm').classList.add('hide');prods();}else S.custom.splice(f.ci,1);}
- else{S.hiddenFoods=S.hiddenFoods||[];if(!S.hiddenFoods.includes(f.n))S.hiddenFoods.push(f.n);}
- CAT_TARGET=null;$('catSheet').classList.add('hide');day();save();}
-function setEditCat(on){EDITCAT=on;$('catEdit').setAttribute('aria-pressed',String(on));$('catEdit').textContent=on?'Hotovo':'Upravit kategorie';$('catHint').classList.toggle('hide',!on);renderFoods();}
+ if(!confirm('Odstranit „'+f.n+'“ ze seznamu?'+(f.mine?' Půjde vrátit tlačítkem Zpět.':' Půjde vrátit tlačítkem Zpět nebo odkazem dole pod seznamem.')))return;
+ let e;
+ if(f.mine){const arr=f.pi!=null?'prod':'custom',i=f.pi!=null?f.pi:f.ci;e=catPush({t:'del',arr,i,item:S[arr][i]});S[arr].splice(i,1);if(arr==='prod'){editIdx=-1;$('pForm').classList.add('hide');prods();}}
+ else{S.hiddenFoods=S.hiddenFoods||[];if(!S.hiddenFoods.includes(f.n)){S.hiddenFoods.push(f.n);e=catPush({t:'hide',n:f.n});}}
+ CAT_TARGET=null;$('catSheet').classList.add('hide');day();save();
+ if(e&&e.t==='del')showUndo('Odstraněno: '+f.n,()=>catUndoApply(e),8000);}
+function setEditCat(on){EDITCAT=on;if(!on)CAT_UNDO=[];catUndoUI();$('catEdit').setAttribute('aria-pressed',String(on));$('catEdit').textContent=on?'Hotovo':'Upravit kategorie';$('catHint').classList.toggle('hide',!on);renderFoods();}
 function foodClick(e){const b=e.target.closest('button[data-i]');if(!b)return;const f=allFoods()[b.dataset.i];if(!f)return;
  if(EDITCAT){openCatPicker(f);return;}
  if(f.sz)return openSized(f);
@@ -1229,8 +1242,8 @@ function bkLoad(f){if(!f)return;const r=new FileReader();
 /* =====================================================================
    SPOLEČNÉ: lišta Zpět, navigace, překreslení
    ===================================================================== */
-function showUndo(txt,fn){clearTimeout(UNDO_T);UNDO_FN=fn;$('undoTxt').textContent=txt;$('undoBar').classList.add('on');
- UNDO_T=setTimeout(()=>{$('undoBar').classList.remove('on');UNDO_FN=null;},5000);}
+function showUndo(txt,fn,ms){clearTimeout(UNDO_T);UNDO_FN=fn;$('undoTxt').textContent=txt;$('undoBar').classList.add('on');
+ UNDO_T=setTimeout(()=>{$('undoBar').classList.remove('on');UNDO_FN=null;},ms||5000);}
 const VIEWS=['cil','vaha','jidlo','prehled','nakup','priprava','nastaveni'];
 function route(){
  if(location.hash==='#spanek'){location.hash='#jidlo';return;}
@@ -1290,9 +1303,10 @@ on('shX','click',()=>$('sheet').classList.add('hide'));
 on('openQuick','click',openQuick);
 on('catEdit','click',()=>setEditCat(!EDITCAT));
 on('catDel','click',delFood);
+on('catUndo','click',()=>{const e=CAT_UNDO[CAT_UNDO.length-1];if(e)catUndoApply(e);});
 $('foodsRestore').addEventListener('click',e=>{if(e.target.closest('#restoreHidden')){S.hiddenFoods=[];renderFoods();save();}});
 on('catX','click',()=>$('catSheet').classList.add('hide'));
-$('catSheet').addEventListener('click',e=>{if(e.target===$('catSheet'))$('catSheet').classList.add('hide');const b=e.target.closest('button[data-c]');if(b)setCat(Number(b.dataset.c));});
+$('catSheet').addEventListener('click',e=>{if(e.target===$('catSheet'))$('catSheet').classList.add('hide');const b=e.target.closest('button[data-c]');if(b)setCat(b.dataset.c);});
 on('qfX','click',()=>$('qfSheet').classList.add('hide'));
 on('qfOnce','click',()=>qfAdd(false));
 on('qfSave','click',()=>qfAdd(true));
