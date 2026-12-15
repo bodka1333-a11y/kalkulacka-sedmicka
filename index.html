@@ -247,6 +247,7 @@ nav a[aria-current=true]{color:var(--acc)}
    <div class="note hide" id="rW"></div>
   </div>
   <div class="card"><div class="inp">
+   <div class="full"><div class="mute small lbl-top">Pohlaví</div><div class="seg" id="sex"><button type="button" data-v="m">Muž</button><button type="button" data-v="f">Žena</button></div></div>
    <label>Věk<input type="text" id="age" inputmode="numeric" value="47"></label>
    <label>Výška (cm)<input type="text" id="h" inputmode="numeric" value="181"></label>
    <label>Váha teď (kg)<input type="text" id="w" inputmode="decimal" value="91"></label>
@@ -260,9 +261,9 @@ nav a[aria-current=true]{color:var(--acc)}
    <div class="full"><div class="mute small lbl-top">Tempo hubnutí za týden</div><div class="seg" id="pace"><button type="button" data-v="0.25">0,25 kg</button><button type="button" data-v="0.4">0,4 kg</button><button type="button" data-v="0.5">0,5 kg</button><button type="button" data-v="0.75">0,75 kg</button></div></div>
   </div></div>
  </div>
- <div class="card mt"><h2>Video vs. přesnější výpočet</h2>
-  <table><thead><tr><th></th><th>Podle videa</th><th>Pro tebe</th></tr></thead><tbody id="cmp"></tbody></table>
-  <p class="mute small fineprint">Video násobí váhu × 26 a nevidí výšku, věk ani pohyb. Tady se bazál počítá podle vzorců Mifflin‑St Jeor a Katch‑McArdle a z Garminu se berou jen aktivní kalorie, protože ty klidové nadsazuje.</p>
+ <div class="card mt"><h2>Jak se počítá tvůj denní limit</h2>
+  <table><tbody id="cmp"></tbody></table>
+  <p class="mute small fineprint">Klidové kalorie z Garminu (políčko výše) se do limitu nezapočítávají. Používají se jen pro korekci večerní bilance.</p>
  </div>
  <div class="card mt"><h2>Výměny, které nebolí</h2>
   <div class="mute small">Kolikrát za týden výměnu uděláš? Hodnoty jsou z obalů, u tvarohu orientačně.</div>
@@ -370,8 +371,8 @@ nav a[aria-current=true]{color:var(--acc)}
   <div class="row mt"><button type="button" class="btn" id="shCopy">Zkopírovat seznam</button><button type="button" class="ghost" id="shReset">Odškrtat znovu</button><span class="mute small" id="shMsg"></span></div>
  </div>
  <div class="card mt"><h2>Moje produkty</h2>
-  <div class="mute small">Vyfoť nutriční tabulku na obalu (česky i německy). Hodnoty se přečtou samy, zkontroluješ je a uložíš. Produkt pak máš jako tlačítko i v tabulce níže.</div>
-  <div class="row mt"><label class="btn file-btn">Vyfotit etiketu<input type="file" id="ph" accept="image/*" capture="environment" class="hide"></label><button type="button" class="ghost" id="pManual">Zadat ručně</button><span class="mute small" id="phMsg"></span></div>
+  <div class="mute small">Zadej nutriční hodnoty z obalu na 100 g a ulož je. Produkt pak máš jako tlačítko i v tabulce níže.</div>
+  <div class="row mt"><label class="btn file-btn hide">Vyfotit etiketu<input type="file" id="ph" accept="image/*" capture="environment" class="hide"></label><button type="button" class="ghost" id="pManual">Zadat ručně</button><span class="mute small" id="phMsg"></span></div>
   <div class="hide mt" id="pForm">
    <div class="row">
     <label class="grow2">Název<input id="pN" autocomplete="off"></label>
@@ -532,7 +533,7 @@ nav a[aria-current=true]{color:var(--acc)}
 
 <div class="undo" id="undoBar" role="status"><span id="undoTxt">Smazáno</span><button type="button" id="undoBtn">Zpět</button></div>
 
-<p class="mute small">Odhady pro zdravého dospělého, ne lékařská rada. Pod 1 500 kcal kalkulačka nejde. <span id="sync">Ukládá se v tomto telefonu.</span></p>
+<p class="mute small">Odhady pro zdravého dospělého, ne lékařská rada. Pod 1 500 kcal kalkulačka nejde. Data se ukládají lokálně v tomto prohlížeči. Pro přenos mezi zařízeními použij Zálohu na kartě Dnes.</p>
 </div>
 
 <script>
@@ -634,7 +635,7 @@ const foodCat=n=>{const x=norm(n);
 /* =====================================================================
    STAV A UKLÁDÁNÍ (localStorage "b7calc", volitelně cloud)
    ===================================================================== */
-const DEF=()=>({mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[],hidden:[],anchors:{},naps:{},gar:{}});
+const DEF=()=>({sex:'m',mode:'garmin',act:'1.3',pace:'0.4',sw:{},wts:[],start:null,log:{},custom:[],sleep:{},shop:{},prod:[],shopX:[],hidden:[],anchors:{},naps:{},gar:{}});
 let TODAY=ymd(new Date()),DAY=TODAY;
 let S=DEF(),FRESH=true;
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&typeof x==='object'){S=Object.assign(S,x);FRESH=!x.t;}}catch(e){}
@@ -699,20 +700,20 @@ function calc(){
  $('gBox').classList.toggle('hide',!g);$('eBox').classList.toggle('hide',g);
  $('mHint').textContent=g?'Z hodinek se vezme jen průměr aktivních kalorií (červená část grafu Spálené kalorie). Klidové kalorie Garmin nadsazuje, ty se dopočítají z věku, výšky a váhy.':'Pro případ bez hodinek: vybereš, jak moc se hýbeš, a výdej se odhadne z věku, výšky a váhy.';
  if(!(a>0&&h>0&&w>0)){$('rK').textContent='–';return;}
- const mif=10*w+6.25*h-5*a+5;
+ const mif=10*w+6.25*h-5*a+(S.sex==='f'?-161:5);
  const bmr=bf>0&&bf<60?(mif+370+21.6*w*(1-bf/100))/2:mif;
  const tdee=g?bmr*1.1+(ga||0):bmr*parseFloat(S.act);
  let pace=parseFloat(S.pace),k=tdee-pace*7700/7;const low=k<1500;if(low){k=1500;pace=(tdee-1500)*7/7700;}
  const goal=tw>0&&tw<w?tw:w,M=macros(k,r5(1.8*goal));
  R={k:r5(k),p:M.p,f:Math.round(M.f),pace,goal,w,bmr,tdee,corr:Math.max(0,(num('gr')||0)-bmr)};
  $('rK').textContent=fmt(r5(k));
- $('hSub').textContent=`Palubní deník · cíl ${fmt(R.goal,1)} kg`;
+ $('hSub').textContent=`Palubní deník · teď ${fmt(w,1)} kg → cíl ${fmt(goal,1)} kg`;
  $('rSub').textContent='Výdej asi '+fmt(r5(tdee))+' kcal, bazál '+fmt(r5(bmr))+' kcal';
  $('rM').innerHTML=bars([['Bílkoviny',M.p,'g',200],['Tuky',M.f,'g',120],['Sacharidy',M.c,'g',300],['Vláknina',M.fib,'g',45],['Voda',w/30,'l',4]]);
  $('rW').classList.toggle('hide',!low);$('rW').textContent='Takové tempo by chtělo jíst pod 1 500 kcal. Kalkulačka drží 1 500, radši zvol pomalejší tempo.';
- const vk=w*26,V=macros(vk,w*2);V.f=vk/30;V.c=Math.max(0,(vk-V.p*4-V.f*9)/4);
- const C=[['Kalorie',r5(vk),r5(k),'kcal',0],['Bílkoviny',V.p,M.p,'g',0],['Tuky',V.f,M.f,'g',0],['Sacharidy',V.c,M.c,'g',0],['Vláknina',V.fib,M.fib,'g',0],['Voda',w/30,w/30,'l',1]];
- $('cmp').innerHTML=C.map(c=>`<tr><td>${c[0]}</td><td>${fmt(c[1],c[4])} ${c[3]}</td><td class="me">${fmt(c[2],c[4])} ${c[3]}</td></tr>`).join('');
+ const defi=pace*7700/7;
+ const C=[['Bazální metabolismus',bmr],['Běžný pohyb a aktivita z Garminu','+ '+fmt(r5(tdee-bmr))],['Odhadovaný celkový výdej',tdee],['Deficit pro zvolené tempo hubnutí','− '+fmt(r5(defi))],['Výsledný denní cíl',R.k]];
+ $('cmp').innerHTML=C.map((c,i)=>`<tr><td>${c[0]}</td><td class="${i===4?'me':''}" style="text-align:right">${typeof c[1]==='number'?fmt(r5(c[1])):c[1]} kcal</td></tr>`).join('');
  plan();swaps();day();save();
 }
 
@@ -1286,7 +1287,7 @@ new ResizeObserver(cdraw).observe(cs);
    ===================================================================== */
 fixState();
 loadInputs();
-seg('mode','mode',calc);seg('act','act',calc);seg('pace','pace',calc);
+seg('sex','sex',calc);seg('mode','mode',calc);seg('act','act',calc);seg('pace','pace',calc);
 seg('hRange','hp',()=>{HO=0;CSEL=null;hist();save();});
 seg('segTheme','theme',()=>{applyUI();save();});
 applyUI();
@@ -1297,27 +1298,6 @@ $('menu').innerHTML=MENU.map(m=>`<tr><td>${m[0]}</td><td>${fmt(m[1])}</td><td>${
 shop();prods();renderCombos();calc();route();
 BOOT=false;
 seedGarminSleep();
-
-/* volitelné: čtení etiket a synchronizace účtu, když běží v Claude */
-if(window.claude&&claude.use)claude.use('sample').then(s=>{SAMPLE=s;}).catch(()=>{});
-(async()=>{try{
- if(!(window.claude&&claude.use))return;
- const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!us)return;
- const id=await us.id();if(!id)return;
- const d=db.collection('data/users/'+id).doc('state');
- const snap=await d.get();const r=snap&&(typeof snap.data==='function'?snap.data():snap);
- const R0=r&&r.json?JSON.parse(r.json):null;const hadLocal=!!S.t;
- const reload=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}BOOT=true;refresh();BOOT=false;};
- if(R0){const remoteNewer=(R0.t||0)>=(S.t||0);
-  if(FRESH&&!remoteNewer){const loc=S;S=merge(R0,loc);for(const dd in (loc.log||{}))S.log[dd]=(R0.log&&R0.log[dd]||[]).concat(loc.log[dd]);S.t=loc.t;}
-  else S=remoteNewer?merge(R0,S):merge(S,R0);
-  reload();
-  DOC=d;if(!remoteNewer||JSON.stringify(S)!==JSON.stringify(Object.assign(DEF(),R0))){S.t=Math.max(S.t||0,R0.t||0)+1;dirty=true;push();}}
- else{DOC=d;if(hadLocal){dirty=true;push();}}
- addEventListener('visibilitychange',async()=>{if(document.hidden||busy||dirty)return;try{const sn=await d.get();const x=sn&&sn.data&&sn.data();const RR=x&&x.json?JSON.parse(x.json):null;
-  if(RR&&(RR.t||0)>(S.t||0)){S=merge(RR,S);S.t=RR.t;reload();}}catch(e){}});
- $('sync').textContent='Ukládá se do tvého účtu, uvidíš to na každém zařízení.';
-}catch(e){}})();
 })();
 </script>
 </body>
