@@ -1,0 +1,13 @@
+{
+  "name": "Sedmička · Palubní deník",
+  "short_name": "Sedmička",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1013",
+  "theme_color": "#0e1013",
+  "lang": "cs",
+  "icons": [
+    { "src": "icon.png", "sizes": "447x447", "type": "image/png", "purpose": "any" }
+  ]
+}

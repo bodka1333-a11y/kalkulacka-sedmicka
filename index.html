@@ -6,6 +6,9 @@
 <title>Kalkulačka na Sedmičku</title>
 <meta name="claude:search" content="Osobní kalkulačka kalorií a přípravy na dálkový pochod. Zapisuje se v ní jídlo, kroky a spálené kalorie z hodinek, spánek a vážení, denní cíl se zvedá podle nachozených kroků. Vypadá jako aplikace Zdraví v iPhonu se spodní lištou záložek. Počítadlo kalorií, deník jídla, plán hubnutí.">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1013">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Sedmička">
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=2">
@@ -1335,6 +1338,7 @@ $('menu').innerHTML=MENU.map(m=>`<tr><td>${m[0]}</td><td>${fmt(m[1])}</td><td>${
 shop();prods();renderCombos();calc();route();bkStatus();
 BOOT=false;
 try{navigator.storage?.persist?.();}catch(e){}
+if(location.protocol!=='file:')try{navigator.serviceWorker?.register('./sw.js');}catch(e){}
 seedGarminSleep();
 })();
 </script>
