@@ -178,12 +178,30 @@ nav a[aria-current=true]{color:var(--acc)}
 .p-acts{display:flex;gap:8px;margin-top:6px}
 
 /* ---------- Příprava ---------- */
-.tl{list-style:none;margin:0 0 0 8px;padding:0;border-left:3px solid var(--line)}
-.tl li{position:relative;padding:0 0 18px 20px}
-.tl li::before{content:"";position:absolute;left:-9px;top:5px;width:15px;height:15px;border-radius:50%;background:var(--card);border:3px solid var(--acc)}
-.tl li.now{background:var(--soft);border-radius:12px;padding:10px 12px 12px 20px;margin-bottom:12px}
+.tl{list-style:none;margin:0 0 0 8px;padding:0}
+.tl li{position:relative;padding:0 0 22px 20px;--p:0%;--pf:0}
+.tl li::before{content:"";position:absolute;left:-9px;top:5px;width:15px;height:15px;border-radius:50%;background:var(--card);border:3px solid var(--line);z-index:2;box-sizing:border-box}
+.tl li.done::before{border-color:var(--acc);background:var(--acc)}
+.tl li.now::before{border-color:var(--acc)}
+.tl li .rail{position:absolute;left:-3px;top:20px;bottom:-4px;width:3px;background:var(--line);border-radius:2px}
+.tl li.done .rail{background:var(--acc)}
+.tl li.now .rail{background:linear-gradient(to bottom,var(--acc) var(--p),var(--line) var(--p))}
+.tl li:last-child .rail{display:none}
+.tl li.now{background:var(--soft);border-radius:12px;padding:10px 12px 16px 20px;margin-bottom:12px}
+.tl .nowdot{position:absolute;left:-10px;top:calc(20px + (100% - 24px)*var(--pf));width:17px;height:17px;margin-top:-8px;border-radius:50%;background:var(--acc);z-index:3;box-shadow:0 0 0 0 var(--acc);animation:tlpulse 1.8s infinite}
+.tl .nowlbl{position:absolute;right:8px;top:calc(20px + (100% - 24px)*var(--pf));transform:translateY(-50%);z-index:3;padding:3px 9px;border-radius:999px;background:var(--acc);color:var(--accInk);font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tl li.now .tbody{padding-right:96px}
+@keyframes tlpulse{0%{box-shadow:0 0 0 0 rgba(10,132,255,.6)}70%{box-shadow:0 0 0 10px rgba(10,132,255,0)}100%{box-shadow:0 0 0 0 rgba(10,132,255,0)}}
 .tl .when{font-weight:700;font-size:18px;letter-spacing:-.01em}
 .tl .tag{font-size:12px;font-weight:600;color:var(--acc);margin-left:6px}
+.tl .dates{font-size:13px;color:var(--mute);margin-top:2px}
+.tl .kgm{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:var(--fill);font-size:13px;font-weight:600}
+.tl details{margin-top:8px;border-radius:10px;background:var(--fill);padding:2px 10px}
+.tl summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0}
+.tl details ul{margin:0 0 8px;padding-left:18px;font-size:14px}.tl details li{padding:0 0 4px;position:static;--p:0}
+.tl details li::before{display:none}
+.hrwarn{margin-top:14px;padding:12px 14px;border-radius:14px;border-left:5px solid var(--warn);background:rgba(255,149,0,.12);font-size:14px}
+.hrwarn b{display:block;margin-bottom:4px}
 
 /* ---------- Nastavení (iOS) ---------- */
 .set-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.set-head h2{margin:0}.set-head .sp{width:54px}
@@ -411,8 +429,9 @@ nav a[aria-current=true]{color:var(--acc)}
 <section class="view" id="v-priprava">
  <div class="card"><h2>Příprava na Sedmičku</h2>
   <div class="mute small" style="margin-bottom:14px">100,5 km a 5 450 m převýšení, start 27. 8. 2027 v Třinci. Většina lidí trasu ujde, takže hlavní trénink je rychlá chůze do kopce, ne běh.</div>
+  <div class="num" id="prepCnt" style="font-size:20px;margin-bottom:14px"></div>
   <ol class="tl" id="tl"></ol>
-  <p class="note">Tep při chůzi do kopce drž pod 135. Na Fenixu si nastav upozornění na tep. Než začneš s delšími túrami, nech si u praktika udělat zátěžové EKG. Do kopců vyraz, až noha nebolí ani při běžné chůzi.</p>
+  <div class="hrwarn"><b>Tepovka a zdraví</b>Tep při chůzi do kopce drž pod 135. Na Fenixu si nastav upozornění na tep. Než začneš s delšími túrami a před ostrými kopci, nech si u praktika nebo kardiologa udělat zátěžové EKG. Do kopců vyraz, až noha nebolí ani při běžné chůzi.</div>
  </div>
 </section>
 
@@ -626,13 +645,33 @@ const MENU=[
  ['Oběd: odtučněný tvaroh, 3 vejce, rajčata, 2 plátky chleba',640,58],['Svačina: tvarůžky, jablko',205,27],
  ['Večeře: bílý kefír s vločkami',345,22],['Mlsná: 20 g hořké čokolády',110,2]];
 const PLAN=[
- ['2026-12-01','Prosinec až leden','Noha se hojí','Procházky se psem 30–60 min, 8–10 tisíc kroků denně. Žádné kopce, dokud noha bolí.'],
- ['2027-02-01','Únor až březen','Základ','O víkendu jedna túra 10–15 km a 400–700 m nahoru. V týdnu svižná chůze o pauzách.'],
- ['2027-04-01','Duben až květen','Prodlužování','Víkendové túry 20–30 km a 1 000–1 500 m. Začni chodit s holemi a jíst za chůze.'],
- ['2027-06-01','Červen až polovina července','Velké túry','35–50 km a 2 000–3 000 m. Jednou zkus start v noci, jako na závodě.'],
- ['2027-07-15','Konec července','Generálka','50–60 km po části trasy, třeba Lysá hora a Smrk. Vyzkoušej boty, jídlo a pití, které poneseš.'],
- ['2027-08-10','Poslední 2 týdny','Odpočinek','Jen kratší výšlapy do 15 km, hodně spánku. Nohy si odpočinou a budou čerstvé.'],
- ['2027-08-27','27. 8. 2027','Start v Třinci','100,5 km do Frenštátu. Váha dole, nohy připravené.']];
+ {a:'2026-12-01',b:'2027-01-31',lab:'Prosinec až leden',t:'Noha se hojí',kg:'cíl na konci etapy: asi 85,5 kg',
+  wk:['O 45min pauze svižná chůze po rovině kolem kamionu, 2× 20 minut místo jedné dlouhé.','Mobilita kotníků a achilovek: 2 minuty krouživé pohyby a protahování lýtek po každé pauze.','Spánek aspoň 7 hodin, ideálně pořád ve stejnou dobu. Při únavě radši kratší chůze.'],
+  we:['Procházky se psem 30–60 minut, 8–10 tisíc kroků denně. Rovina, žádné kopce, dokud noha bolí.','Max. 5–8 km, bez holí. Sleduj, jestli ráno po chůzi nebolí achilovka.'],
+  food:['Žádné závody v jídle: drž denní limit z karty Cíl a bílkoviny kolem 1,8 g na kg.','Pij 2–3 l vody denně, v kamionu měj lahev vždy na dosah.']},
+ {a:'2027-02-01',b:'2027-03-31',lab:'Únor až březen',t:'Základ',kg:'cíl na konci etapy: 82,5 kg',
+  wk:['Na každé 45min pauze 25–30 minut svižné chůze (tep 100–120), po rovině.','Mobilita kotníků a achilovek každý den večer, 5 minut. Přidej posilování lýtek (výpony na schodu, 2× 15).','Spánek 7+ hodin, v týdnu žádný spánkový dluh ke kompenzaci o víkendu.'],
+  we:['Jedna túra 10–15 km a 400–700 m nahoru, tempo, při kterém si ještě povídáš.','Poprvé vyzkoušej trekové hole na rovině a mírném kopci, nauč se držet správné zápěstí a délku.','Den po túře lehká procházka na rozhýbání.'],
+  food:['Začni zkoušet jíst za chůze: malé porce (banán, tyčinka) po 45 minutách.','Měj po ruce elektrolyty (tablety nebo prášek), zatím jen na zkoušku na delších túrách.']},
+ {a:'2027-04-01',b:'2027-05-31',lab:'Duben až květen',t:'Prodlužování',kg:'drž 82,5 kg, nehubni dál',
+  wk:['Pauza 45 minut = 30 minut svižné chůze, jednou týdně zařaď do chůze krátké svižné úseky do mírného kopce nebo po schodech.','Mobilita a posilování lýtek a stehen 3× týdně (dřepy, výpady, 10 minut).','Před dlouhým víkendem dvě noci po sobě spi aspoň 7,5 hodiny.'],
+  we:['Túry 20–30 km a 1 000–1 500 m nahoru. Každý druhý víkend delší, mezi nimi lehčí.','Pracuj s holemi do kopce (odraz rukama) i z kopce (brzdění), aby odlehčily kolenům.','Zkus jednu kratší noční túru s čelovkou (10–15 km), ať si zvykneš na tmu.'],
+  food:['Zkoušej 50 g sacharidů za hodinu chůze (gel, banán, rozinky, sušenky) a sleduj žaludek.','Ponožky proti puchýřům: dvouvrstvé nebo bezešvé, a riziková místa před túrou namaž nebo zalep.','Elektrolyty při každé túře nad 3 hodiny, pij po douškách, ne naráz.']},
+ {a:'2027-06-01',b:'2027-07-15',lab:'Červen až polovina července',t:'Velké túry',kg:'drž 82,5 kg',
+  wk:['Chůzi o pauzách si drž, přidej jednou týdně 30 minut svižně do schodů nebo na rampu, ať máš kopce v nohách.','Mobilita kotníků a achilovek denně, večer válec nebo míček na lýtka.','V pátek lehčí den a víc spánku, ať jsi na víkend odpočatý.'],
+  we:['Túry 35–50 km a 2 000–3 000 m nahoru, aspoň jedna za dva týdny.','Jednou zkus start ve 22:00 až 24:00 s čelovkou a náhradními bateriemi, jako na závodě.','Celou túru jdi s holemi a s batohem, který poneseš na závodě.'],
+  food:['Při túrách drž 50–70 g sacharidů za hodinu chůze, rozděl do pravidelných dávek po 20–30 minutách.','Vyzkoušej všechno, co budeš jíst na závodě: gely, tyčinky a něco slaného (brambůrky, sýr).','Ponožky i boty vyzkoušej na delších túrách nad 30 km. Náhradní ponožky měj v batohu, vyměň je po 25–30 km.','Elektrolyty pij průběžně, v horku víc, a hlídej barvu moči.']},
+ {a:'2027-07-16',b:'2027-08-12',lab:'Konec července',t:'Generálka',kg:'drž 82,5 kg',
+  wk:['V týdnu lehké chůze, žádné nové zátěže. Hlavně spánek.','Mobilita a protažení denně, hlídej bolesti kotníků a achilovek, při potížích radši ubrat.'],
+  we:['Jedna generálka 50–60 km po části trasy (třeba Lysá hora a Smrk), s kompletní výbavou.','Po generálce týden jen lehce a pak už nic velkého nezkoušej.','Zkontroluj tepovku do 135 do kopce a jak ti sedí hole a batoh.'],
+  food:['Na generálce nasimuluj závodní jídlo i pití včetně nočního úseku.','Zkontroluj, že ti dobře sedí boty a ponožky. Případné puchýře řeš už teď, ne na startu.','Připrav si seznam výbavy: čelovka, baterie, hole, elektrolyty, jídlo, láhve na vodu, lékárnička.']},
+ {a:'2027-08-13',b:'2027-08-26',lab:'Poslední 2 týdny',t:'Odpočinek',kg:'82,5 kg, jez normálně a dost',
+  wk:['Jen kratší chůze do 5 km, hodně spánku, žádné nové boty ani výbava.','V posledních třech dnech jez víc sacharidů (těstoviny, rýže, pečivo) a pij dost vody.','Připrav kamion i směny tak, ať 26. 8. nejsi vyčerpaný a v pátek můžeš vyrazit.'],
+  we:['Kratší výšlapy do 15 km, hlavně pro uklidnění hlavy a rozchození nohou.','Dva dny před startem už jen procházka. Připrav batoh a vše si polož na viditelné místo.'],
+  food:['Nic nového ke jídlu ani pití, jen to, co už znáš z túr.','Elektrolyty, gely a tyčinky měj spočítané na celou trasu s rezervou.']},
+ {a:'2027-08-27',b:'2027-08-27',lab:'27. 8. 2027',t:'Start v Třinci',kg:'82,5 kg',
+  wk:[],we:['100,5 km do Frenštátu a 5 450 m převýšení. Začni pomalu, tep pod 135 do kopce.'],
+  food:['Pravidelně jez a pij od první hodiny, ne až když máš hlad. Ponožky měň včas, puchýře řeš hned.']}];
 const DEF_COMBOS=[
  {n:'Kefír bílý + Protein',u:'sada',k:310,p:40,t:7.4,c:0},
  {n:'3 vejce + kaiserka',u:'sada',k:375,p:24.5,t:16.5,c:1},
@@ -1254,7 +1293,7 @@ function route(){
  if(v==='jidlo')bkStatus();
  if(v==='nastaveni')resetSettings();
 }
-function rollover(){const t=ymd(new Date());if(t===TODAY)return;if(DAY===TODAY)DAY=t;TODAY=t;$('wd').value=t;calc();}
+function rollover(){const t=ymd(new Date());if(t===TODAY)return;if(DAY===TODAY)DAY=t;TODAY=t;$('wd').value=t;calc();renderPrep();}
 function loadInputs(){
  for(const id of CIL_IDS)if(S[id]!=null)$(id).value=S[id];
  [['mode','mode'],['act','act'],['pace','pace'],['hRange','hp'],['segTheme','theme']].forEach(([id,k])=>segSync(id,k));
@@ -1389,8 +1428,18 @@ seg('segTheme','theme',()=>{applyUI();save();});
 applyUI();
 $('wd').value=TODAY;
 $('menu').innerHTML=MENU.map(m=>`<tr><td>${m[0]}</td><td>${fmt(m[1])}</td><td>${fmt(m[2])} g</td></tr>`).join('')+`<tr><td><b>Celkem</b></td><td><b>${fmt(sum(MENU,m=>m[1]))}</b></td><td><b>${fmt(sum(MENU,m=>m[2]))} g</b></td></tr>`;
-{const now=pd(TODAY);let cur=0;PLAN.forEach((p,i)=>{if(pd(p[0])<=now)cur=i;});
- $('tl').innerHTML=PLAN.map((p,i)=>`<li class="${i===cur?'now':''}"><div class="when">${p[1]}${i===cur?'<span class="tag">teď</span>':''}</div><div><b>${p[2]}</b></div><div class="mute">${p[3]}</div></li>`).join('');}
+function renderPrep(){
+ const now=pd(TODAY),fd=d=>d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear(),fs=d=>String(d.getDate()).padStart(2,'0')+'. '+String(d.getMonth()+1).padStart(2,'0')+'.';
+ const start=pd('2027-08-27'),left=Math.round((start-now)/DAY_MS);
+ $('prepCnt').textContent=left>0?'Do startu zbývá '+left+' '+(left===1?'den':left<5?'dny':'dní')+' ('+fmt(left/7,1)+' týdne)':left===0?'Dnes je start!':'Sedmička je za tebou.';
+ const li=(a,t)=>a.length?`<details${t.open?' open':''}><summary>${t.h}</summary><ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul></details>`:'';
+ $('tl').innerHTML=PLAN.map(p=>{const a=pd(p.a),b=pd(p.b),end=new Date(b.getTime()+DAY_MS);
+  const cur=now>=a&&now<end,done=now>=end;
+  let pf=0;if(cur)pf=p.a===p.b?.5:Math.min(1,Math.max(0,(now-a)/(end-a)));
+  const o={open:cur},dates=p.a===p.b?fd(a):fd(a)+' – '+fd(b);
+  return `<li class="${cur?'now':done?'done':''}" style="--p:${(pf*100).toFixed(1)}%;--pf:${pf.toFixed(3)}"><span class="rail"></span>${cur?`<i class="nowdot"></i><span class="nowlbl">Dnes (${fs(now)})</span>`:''}<div class="tbody"><div class="when">${p.lab}${cur?'<span class="tag">teď</span>':''}</div><div class="dates">${dates}${cur?' · '+Math.round(pf*100)+' % etapy':''}</div><div><b>${p.t}</b></div><span class="kgm">${p.kg}</span>${li(p.wk,{...o,h:'V týdnu v kamionu'})}${li(p.we,{...o,h:'O víkendu'})}${li(p.food,{...o,h:'Jídlo, pití a výbava'})}</div></li>`;}).join('');
+}
+renderPrep();
 shop();prods();renderCombos();calc();route();bkStatus();
 BOOT=false;
 try{navigator.storage?.persist?.();}catch(e){}
