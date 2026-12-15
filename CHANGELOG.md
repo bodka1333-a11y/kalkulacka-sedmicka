@@ -3,6 +3,7 @@
 Nejnovější nahoře. Při každé úpravě kódu se sem přidává nový záznam s datem.
 
 ## 2026-12-15
+- **Příprava, rozvržení:** pryč je pravý sloupec kolem štítku u dnešního bodu, rozbalovací boxy mají u probíhající etapy stejnou plnou šířku jako u ostatních. Na ose zůstal jen pulzující bod a text „Dnes (DD. MM.)“ je u nadpisu etapy místo štítku „teď“.
 - **Příprava, drobné opravy:** štítek „Dnes (DD. MM.)“ má pevnou šířku a vyhrazené místo vpravo, takže se nepřekrývá s textem etapy a zavírací závorka je vždy vidět. U etapy „Start v Třinci“ se datum už nezobrazuje dvakrát.
 - **Karta Příprava:** živá časová osa podle dnešního data. Nahoře odpočet „Do startu zbývá X dní (Y týdne)“, každá etapa má přesné datum od–do, váhový cíl a tři rozbalovací části (V týdnu v kamionu, O víkendu, Jídlo, pití a výbava). U probíhající etapy je na svislé čáře pulzující modrý bod „Dnes (DD. MM.)“, splněná část čáry je modrá a zbytek šedý. Upozornění na tepovku do 135 a zátěžové EKG je výrazně zvýrazněné.
 - **Dokumentace:** přidány `CLAUDE.md` (popis projektu a postup úprav) a `CHANGELOG.md`.
