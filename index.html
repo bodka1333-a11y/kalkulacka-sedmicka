@@ -118,6 +118,8 @@ nav a[aria-current=true]{color:var(--acc)}
 .foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .food{position:relative;min-height:68px;padding:10px 12px;border-radius:16px;border:0;background:var(--fill);text-align:left;display:grid;gap:2px;transition:transform .12s}
 .food:active{transform:scale(.96)}
+.editcat .food.mine{outline:2px dashed var(--acc);outline-offset:-2px}
+.editcat .food:not(.mine){opacity:.45}
 .food small{font-weight:500;color:var(--mute);font-size:13px}
 .food.on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
 .food .cnt{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--acc);color:var(--accInk);font:700 13px/26px var(--font);text-align:center}
@@ -314,6 +316,7 @@ nav a[aria-current=true]{color:var(--acc)}
   </div>
   <div class="note hide" id="sugarInfoBox">Počítá se jen přidaný cukr (cola, ochucené kefíry, sladkosti, lupínky). Cukr z ovoce a mléka se nepočítá. Maximum je 50 g, ideálně do 25 g.</div>
   <div class="last mt" id="dLast"></div>
+  <div class="row mt"><button type="button" class="ghost sm" id="catEdit" aria-pressed="false">Upravit kategorie</button><span class="mute small hide" id="catHint">Klepni na vlastní jídlo (s rámečkem) a vyber kategorii.</span></div>
   <div id="foods"></div>
   <button type="button" class="acc-btn" id="toggleLog" aria-expanded="false"><span id="dLbl">Dnes zapsáno (0)</span><span class="chev">▾</span></button>
   <ul class="list hide" id="dList"></ul>
@@ -391,6 +394,7 @@ nav a[aria-current=true]{color:var(--acc)}
     <label>Dělí se na<select id="pU"><option value="">nic, jen balení a gramy</option><option>plátek</option><option>kus</option><option>lžíce</option><option>lžička</option><option>odměrka</option></select></label>
     <label id="pCntL">Kolik jich je v balení<input type="text" id="pCnt" inputmode="numeric" placeholder="např. 10"></label>
    </div>
+   <div class="row mt"><label class="grow2">Kategorie na kartě Dnes<select id="pCat"><option value="">Podle názvu (automaticky)</option><option value="0">Bílkoviny a mléčné</option><option value="1">Pečivo a přílohy</option><option value="2">Zelenina, ovoce a pití</option><option value="3">Sladké a ostatní</option></select></label></div>
    <div class="mute small mt" id="pCalc"></div>
    <div class="row mt"><button type="button" class="btn" id="pSave">Uložit</button><button type="button" class="ghost" id="pSaveEat">Uložit a zapsat dnes</button><button type="button" class="ghost" id="pCancel">Zrušit</button></div>
   </div>
@@ -495,6 +499,11 @@ nav a[aria-current=true]{color:var(--acc)}
 
 <!-- ================= SPODNÍ PANELY ================= -->
 <!-- Porce potraviny -->
+<div class="sheet hide" id="catSheet" role="dialog" aria-modal="true" aria-labelledby="catT"><div class="sbox">
+ <div class="sheet-head"><h2 id="catT">Přesunout do kategorie</h2><button type="button" class="ghost sm" id="catX">Zavřít</button></div>
+ <div class="mute small" id="catN"></div>
+ <div class="sheet-acts" id="catBtns"></div>
+</div></div>
 <div class="sheet hide" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sbox">
  <h3 id="shT"></h3><div class="mute small" id="shI"></div>
  <div class="chips" id="shC"></div>
@@ -517,6 +526,7 @@ nav a[aria-current=true]{color:var(--acc)}
  </div>
  <div class="num mt qf-res" id="qfR"></div>
  <div class="note hide" id="qfMsg" role="alert"></div>
+ <div class="inp mt"><label class="full">Kategorie (když ho uložíš do seznamu)<select id="qfCat"><option value="">Podle názvu (automaticky)</option><option value="0">Bílkoviny a mléčné</option><option value="1">Pečivo a přílohy</option><option value="2">Zelenina, ovoce a pití</option><option value="3">Sladké a ostatní</option></select></label></div>
  <div class="sheet-acts"><button type="button" class="ghost" id="qfOnce">Zapsat jen dnes</button><button type="button" class="btn" id="qfSave">Uložit do seznamu a zapsat</button></div>
 </div></div>
 
@@ -847,11 +857,18 @@ const dayTot=d=>{const L=S.log[d]||[];return{k:sum(L,e=>e.k*mult(e)),p:sum(L,e=>
 const gCorr=kc=>kc-(R.corr||0);
 const sugLim=()=>S.sugLim||50;
 
+/* kategorie vlastních položek: uložená (0–3), jinak podle názvu */
+const guessCat=n=>{const x=norm(n);
+ if(/sunk|mortadel|protein|tvaroh|syr|vejce|jogurt|kefir|skyr/.test(x))return 0;
+ if(/vanocka|rohlik|chleb|houska|buchta|toust|loupak|kaiser/.test(x))return 1;
+ return 3;};
+const catOf=f=>{const c=f.cat;return c!=null&&c!==''&&CATS[c]!=null?Number(c):f.mine?guessCat(f.n):foodCat(f.n);};
+let EDITCAT=false,CAT_TARGET=null;
 /* všechny potraviny: pevné + staré vlastní + moje produkty, česky abecedně */
 function allFoods(){
  return FOODS.map(f=>{const[t,c]=ex(f[0],f[1]);const o={n:f[0],u:f[1],k:f[2],p:f[3],t,c};if(f[4]){o.per=1;o.sz=f[4];}return o;}).concat(
-  S.custom.map(c=>({n:c.n,u:'vlastní',k:c.k,p:c.p,mine:1})),
-  S.prod.map((p,i)=>({n:p.n,u:p.un?'vyber počet':'vyber porci',k:p.k,p:p.p,mine:1,pi:i,per:1}))
+  S.custom.map((c,ci)=>({n:c.n,u:'vlastní',k:c.k,p:c.p,mine:1,ci,cat:c.cat})),
+  S.prod.map((p,i)=>({n:p.n,u:p.un?'vyber počet':'vyber porci',k:p.k,p:p.p,mine:1,pi:i,per:1,cat:p.cat}))
  ).sort((a,b)=>a.n.localeCompare(b.n,'cs')||a.k-b.k);
 }
 function addLog(entry){(S.log[DAY]=S.log[DAY]||[]).push(entry);day();save();return entry;}
@@ -880,12 +897,13 @@ function day(){
  gday();hist();
 }
 function renderFoods(){
+ $('foods').classList.toggle('editcat',EDITCAT);
  const L=S.log[DAY]||[],q=norm($('foodFilter').value),hidden=S.hidden||[];
  const cnt=f=>sum(L.filter(e=>e.n===f.n&&(f.per||e.u===f.u)),mult);
  const list=allFoods().map((f,i)=>({...f,_i:i})).filter(f=>!hidden.includes(f.n)&&(!q||norm(f.n).includes(q)));
- const btn=f=>{const c=cnt(f);return `<button type="button" class="food${c?' on':''}" data-i="${f._i}"><span>${esc(f.n)}</span><small>${f.per?esc(f.u)+' · '+fmt(f.k)+' kcal/100 g':esc(f.u)+' · '+fmt(f.k)+' kcal · '+fmt(f.p)+' g'}</small>${c?`<span class="cnt">${mf(c)}×</span>`:''}</button>`;};
+ const btn=f=>{const c=cnt(f);return `<button type="button" class="food${c?' on':''}${f.mine?' mine':''}" data-i="${f._i}"><span>${esc(f.n)}</span><small>${f.per?esc(f.u)+' · '+fmt(f.k)+' kcal/100 g':esc(f.u)+' · '+fmt(f.k)+' kcal · '+fmt(f.p)+' g'}</small>${c?`<span class="cnt">${mf(c)}×</span>`:''}</button>`;};
  if(q)$('foods').innerHTML=`<div class="foods">${list.length?list.map(btn).join(''):'<div class="mute small empty">Nic nenalezeno. Přidej ho přes „+ Nové jídlo“.</div>'}</div>`;
- else $('foods').innerHTML=CATS.map((name,ci)=>{const items=list.filter(f=>foodCat(f.n)===ci);
+ else $('foods').innerHTML=CATS.map((name,ci)=>{const items=list.filter(f=>catOf(f)===ci);
   return items.length?`<div class="mute small cat-h">${name}</div><div class="foods">${items.map(btn).join('')}</div>`:'';}).join('');
 }
 function logClick(e){
@@ -923,7 +941,16 @@ const shR=()=>{$('shR').textContent=fmt(SH.p.k*SH.g/100)+' kcal · '+fmt(SH.p.p*
 function sheetOk(){if(!(SH.g>0))return;const p=SH.p,g=SH.g,u=(SH.lab?SH.lab+' · ':'')+fmt(g)+' g';
  $('sheet').classList.add('hide');
  addLog({n:p.n,u,k:Math.round(p.k*g/100),p:Math.round(p.p*g/10)/10,t:Math.round((p.t||0)*g/10)/10,c:Math.round((p.c||0)*g/10)/10});}
+function openCatPicker(f){CAT_TARGET=f;const cur=catOf(f);
+ $('catN').textContent=f.n;
+ $('catBtns').innerHTML=CATS.map((c,i)=>`<button type="button" class="${i===cur?'btn':'ghost'}" data-c="${i}">${c}${i===cur?' ✓':''}</button>`).join('');
+ $('catSheet').classList.remove('hide');}
+function setCat(i){const f=CAT_TARGET;if(!f)return;
+ const o=f.pi!=null?S.prod[f.pi]:S.custom[f.ci];if(o)o.cat=i;
+ CAT_TARGET=null;$('catSheet').classList.add('hide');renderFoods();save();}
+function setEditCat(on){EDITCAT=on;$('catEdit').setAttribute('aria-pressed',String(on));$('catEdit').textContent=on?'Hotovo':'Upravit kategorie';$('catHint').classList.toggle('hide',!on);renderFoods();}
 function foodClick(e){const b=e.target.closest('button[data-i]');if(!b)return;const f=allFoods()[b.dataset.i];if(!f)return;
+ if(EDITCAT){if(f.mine)openCatPicker(f);return;}
  if(f.sz)return openSized(f);
  if(f.per)return openSheet(f.pi);
  addLog({n:f.n,u:f.u,k:f.k,p:f.p,t:f.t,c:f.c});}
@@ -931,7 +958,7 @@ function foodClick(e){const b=e.target.closest('button[data-i]');if(!b)return;co
 /* --- rychlé zadání nové potraviny --- */
 function openQuick(){
  const q=$('foodFilter').value.replace(/\s+/g,' ').trim();
- ['qfN','qfK','qfP','qfF','qfS','qfG'].forEach(id=>$(id).value='');
+ ['qfN','qfK','qfP','qfF','qfS','qfG'].forEach(id=>$(id).value='');$('qfCat').value='';
  $('qfN').value=q?q[0].toLocaleUpperCase('cs')+q.slice(1):'';
  $('qfOnce').textContent=DAY===TODAY?'Zapsat jen dnes':'Zapsat jen do '+dLabel(DAY);
  $('qfMsg').classList.add('hide');qfPreview();
@@ -948,7 +975,7 @@ function qfAdd(toList){
  if(!(q.k>=0)){msg('Doplň kalorie na 100 g (např. 320).');$('qfK').focus();return;}
  for(const[v,id,l]of[[q.p,'qfP','Bílkoviny'],[q.t,'qfF','Tuky'],[q.c,'qfS','Cukry']])if(v>100){msg(l+' na 100 g nemůžou být přes 100 g. Zkontroluj hodnotu.');$(id).focus();return;}
  const g=q.g||100;
- if(toList){S.prod.push({n:q.n,k:q.k,p:q.p,t:q.t,c:q.c,pkg:q.g,un:q.g?'kus':'',cnt:q.g?1:0});S.hidden=S.hidden.filter(x=>x!==q.n);prods();}
+ if(toList){const it={n:q.n,k:q.k,p:q.p,t:q.t,c:q.c,pkg:q.g,un:q.g?'kus':'',cnt:q.g?1:0};if($('qfCat').value!=='')it.cat=Number($('qfCat').value);S.prod.push(it);S.hidden=S.hidden.filter(x=>x!==q.n);prods();}
  $('qfSheet').classList.add('hide');$('foodFilter').value='';
  const entry=addLog({n:q.n,u:(toList&&q.g?'1 kus · ':'')+fmt(g)+' g',k:Math.round(q.k*g/100),p:Math.round(q.p*g/10)/10,t:Math.round(q.t*g/10)/10,c:Math.round(q.c*g/10)/10});
  undoAdd(entry,(toList?'Uloženo a zapsáno: ':'Zapsáno: ')+q.n);
@@ -1080,7 +1107,7 @@ function pf(){const k=num('pK'),p=num('pP'),g=num('pG'),c=num('pCnt'),u=$('pU').
  if(u&&c>0&&g>0)t+=' 1 '+u+' ≈ '+fmt(g/c)+' g = '+fmt(k*g/c/100)+' kcal.';
  $('pCalc').textContent=t+' Kolik sníš, vybereš vždycky až při zapsání.';}
 let editIdx=-1;
-function openForm(d,idx){editIdx=idx>=0?idx:-1;$('pN').value=d.n||'';$('pK').value=d.k??'';$('pP').value=d.p??'';$('pT').value=d.t??'';$('pS').value=d.s??'';$('pG').value=d.g||'';$('pU').value=d.u||'';$('pCnt').value=d.c||'';$('pForm').classList.remove('hide');pf();}
+function openForm(d,idx){editIdx=idx>=0?idx:-1;$('pN').value=d.n||'';$('pK').value=d.k??'';$('pP').value=d.p??'';$('pT').value=d.t??'';$('pS').value=d.s??'';$('pG').value=d.g||'';$('pU').value=d.u||'';$('pCnt').value=d.c||'';$('pCat').value=d.cat!=null?String(d.cat):'';$('pForm').classList.remove('hide');pf();}
 function saveProd(eat){
  const n=$('pN').value.replace(/\s+/g,' ').trim(),k=num('pK'),p=num('pP'),t=num('pT'),c=num('pS'),pkg=num('pG'),cnt=num('pCnt'),un=$('pU').value;
  if(!n){$('phMsg').textContent='Doplň název.';$('pN').focus();return;}
@@ -1088,8 +1115,9 @@ function saveProd(eat){
  for(const[v,id,l]of[[p,'pP','Bílkoviny'],[t,'pT','Tuky'],[c,'pS','Cukry']])if(v>100){$('phMsg').textContent=l+' na 100 g nemůžou být přes 100 g. Zkontroluj hodnotu.';$(id).focus();return;}
  const z=v=>v>0?v:0;
  const item={n,k,p:z(p),t:z(t),c:z(c),pkg:z(pkg),un,cnt:un?z(cnt):0};
+ const cv=$('pCat').value;if(cv!=='')item.cat=Number(cv);
  let idx;
- if(editIdx>=0&&S.prod[editIdx]){idx=editIdx;S.prod[idx]=Object.assign({},S.prod[idx],item);}else{S.prod.push(item);idx=S.prod.length-1;}
+ if(editIdx>=0&&S.prod[editIdx]){idx=editIdx;S.prod[idx]=Object.assign({},S.prod[idx],item);if(cv==='')delete S.prod[idx].cat;}else{S.prod.push(item);idx=S.prod.length-1;}
  editIdx=-1;
  S.hidden=S.hidden.filter(x=>x!==n);
  $('pForm').classList.add('hide');$('phMsg').textContent='Uloženo.';prods();day();save();
@@ -1251,6 +1279,9 @@ on('shOk','click',sheetOk);
 on('shX','click',()=>$('sheet').classList.add('hide'));
 /* rychlé zadání */
 on('openQuick','click',openQuick);
+on('catEdit','click',()=>setEditCat(!EDITCAT));
+on('catX','click',()=>$('catSheet').classList.add('hide'));
+$('catSheet').addEventListener('click',e=>{if(e.target===$('catSheet'))$('catSheet').classList.add('hide');const b=e.target.closest('button[data-c]');if(b)setCat(Number(b.dataset.c));});
 on('qfX','click',()=>$('qfSheet').classList.add('hide'));
 on('qfOnce','click',()=>qfAdd(false));
 on('qfSave','click',()=>qfAdd(true));
@@ -1288,7 +1319,7 @@ on('pManual','click',()=>openForm({}));
 on('pCancel','click',()=>{editIdx=-1;$('pForm').classList.add('hide');});
 on('pSave','click',()=>saveProd(false));on('pSaveEat','click',()=>saveProd(true));
 on('pTab','click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.edit!=null){const i=Number(b.dataset.edit),p=S.prod[i];if(p){openForm({n:p.n,k:p.k,p:p.p,t:p.t,s:p.c,g:p.pkg,u:p.un,c:p.cnt},i);$('phMsg').textContent='Úprava produktu.';$('pForm').scrollIntoView({block:'center',behavior:'smooth'});}}
+ if(b.dataset.edit!=null){const i=Number(b.dataset.edit),p=S.prod[i];if(p){openForm({n:p.n,k:p.k,p:p.p,t:p.t,s:p.c,g:p.pkg,u:p.un,c:p.cnt,cat:p.cat},i);$('phMsg').textContent='Úprava produktu.';$('pForm').scrollIntoView({block:'center',behavior:'smooth'});}}
  if(b.dataset.del!=null){editIdx=-1;$('pForm').classList.add('hide');S.prod.splice(Number(b.dataset.del),1);prods();day();save();}
  if(b.dataset.shop!=null){S.shopX.push(S.prod[Number(b.dataset.shop)].n);shop();save();b.textContent='Přidáno';}});
 on('ph','change',readLabel);
