@@ -336,6 +336,7 @@ nav a[aria-current=true]{color:var(--acc)}
   <div class="pnav"><button type="button" class="pbtn" id="hPrev" aria-label="Předchozí">‹</button><b id="hLbl"></b><button type="button" class="pbtn" id="hNext" aria-label="Další">›</button></div>
   <div id="hDay" class="hide"></div>
  </div>
+ <div class="card mt hide" id="cardWeek"></div>
  <div class="card mt" id="cardKcal"><h2>Kalorie a bílkoviny</h2>
   <div id="hCharts">
    <h3>Kalorie</h3>
@@ -980,6 +981,22 @@ function hist(){
  $('hList').innerHTML=all.length?all.map(d=>{const t=dayTot(d),g=S.gar[d];return `<li class="hli"><button type="button" class="hrow" data-day="${d}"><span>${dLabel(d)}${d===TODAY?' · dnes':''}</span><span><b style="color:${t.k>R.k+100?'var(--warn)':'var(--ink)'}">${fmt(t.k)} kcal</b> <span class="mute small">· ${fmt(t.p)} g${g&&g.kc?' · bilance '+balTxt(t.k,g.kc):''}</span></span></button></li>`;}).join('')
   :'<li class="mute">'+(isD?'Den vidíš nahoře v souhrnu.':'V tomhle období nic zapsáno.')+'</li>';
  H=items;hdraw();cmp();
+ const isW=S.hp==='w',cw=$('cardWeek');cw.classList.toggle('hide',!isW);
+ if(isW){
+  const row=(l,v)=>`<span>${l}</span><b>${v}</b>`;
+  const eat=got.reduce((a,x)=>a+x.k,0),plan=got.reduce((a,x)=>a+shiftTarget(x.d),0),diff=plan-eat;
+  let h='<h2>Týdenní bilance (Po–Ne)</h2>';
+  if(!got.length)h+='<div class="mute small">V tomhle týdnu zatím nic zapsáno.</div>';
+  else{
+   h+=`<div class="dsum">${row('Celkem snědeno',fmt(eat)+' kcal')}${row('Součet denních cílů',fmt(plan)+' kcal')}</div>`;
+   h+=diff>=0?`<div class="note" style="color:var(--ok)">Rezerva +${fmt(diff)} kcal (k dobru nad rámec plánovaného hubnutí)</div>`
+    :`<div class="note" style="color:var(--warn)">Přes plán +${fmt(-diff)} kcal</div>`;
+   const gd=got.filter(x=>S.gar[x.d]&&S.gar[x.d].kc);
+   if(gd.length){const bal=gd.reduce((a,x)=>a+x.k-gCorr(S.gar[x.d].kc),0);
+    h+=`<div class="dsum mt">${row('Skutečná bilance proti Garminu ('+gd.length+' '+(gd.length===1?'den':gd.length<5?'dny':'dní')+')',(bal>0?'+':'−')+fmt(Math.abs(bal))+' kcal · '+(bal<0?'asi ':'')+fmt(Math.round(-bal/7.7))+' g tuku')}</div>`;}
+  }
+  cw.innerHTML=h;
+ }
 }
 const hs=$('hChart'),hps=$('hPChart'),cs=$('cChart');
 function hbars(el,key,target,colorFn,ticks,tl){const W=el.clientWidth,Ht=el.clientHeight;if(!W||!H.length)return;
