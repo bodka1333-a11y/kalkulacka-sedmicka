@@ -189,8 +189,8 @@ nav a[aria-current=true]{color:var(--acc)}
 .tl li:last-child .rail{display:none}
 .tl li.now{background:var(--soft);border-radius:12px;padding:10px 12px 16px 20px;margin-bottom:12px}
 .tl .nowdot{position:absolute;left:-10px;top:calc(20px + (100% - 24px)*var(--pf));width:17px;height:17px;margin-top:-8px;border-radius:50%;background:var(--acc);z-index:3;box-shadow:0 0 0 0 var(--acc);animation:tlpulse 1.8s infinite}
-.tl .nowlbl{position:absolute;right:8px;top:calc(20px + (100% - 24px)*var(--pf));transform:translateY(-50%);z-index:3;padding:3px 9px;border-radius:999px;background:var(--acc);color:var(--accInk);font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-.tl li.now .tbody{padding-right:96px}
+.tl .nowlbl{position:absolute;right:8px;width:104px;box-sizing:border-box;text-align:center;top:calc(20px + (100% - 24px)*var(--pf));transform:translateY(-50%);z-index:3;padding:3px 6px;border-radius:999px;background:var(--acc);color:var(--accInk);font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tl li.now .tbody{padding-right:122px}
 @keyframes tlpulse{0%{box-shadow:0 0 0 0 rgba(10,132,255,.6)}70%{box-shadow:0 0 0 10px rgba(10,132,255,0)}100%{box-shadow:0 0 0 0 rgba(10,132,255,0)}}
 .tl .when{font-weight:700;font-size:18px;letter-spacing:-.01em}
 .tl .tag{font-size:12px;font-weight:600;color:var(--acc);margin-left:6px}
@@ -1437,7 +1437,7 @@ function renderPrep(){
   const cur=now>=a&&now<end,done=now>=end;
   let pf=0;if(cur)pf=p.a===p.b?.5:Math.min(1,Math.max(0,(now-a)/(end-a)));
   const o={open:cur},dates=p.a===p.b?fd(a):fd(a)+' – '+fd(b);
-  return `<li class="${cur?'now':done?'done':''}" style="--p:${(pf*100).toFixed(1)}%;--pf:${pf.toFixed(3)}"><span class="rail"></span>${cur?`<i class="nowdot"></i><span class="nowlbl">Dnes (${fs(now)})</span>`:''}<div class="tbody"><div class="when">${p.lab}${cur?'<span class="tag">teď</span>':''}</div><div class="dates">${dates}${cur?' · '+Math.round(pf*100)+' % etapy':''}</div><div><b>${p.t}</b></div><span class="kgm">${p.kg}</span>${li(p.wk,{...o,h:'V týdnu v kamionu'})}${li(p.we,{...o,h:'O víkendu'})}${li(p.food,{...o,h:'Jídlo, pití a výbava'})}</div></li>`;}).join('');
+  return `<li class="${cur?'now':done?'done':''}" style="--p:${(pf*100).toFixed(1)}%;--pf:${pf.toFixed(3)}"><span class="rail"></span>${cur?`<i class="nowdot"></i><span class="nowlbl">Dnes&nbsp;(${fs(now)})</span>`:''}<div class="tbody"><div class="when">${p.lab}${cur?'<span class="tag">teď</span>':''}</div>${p.a===p.b?'':`<div class="dates">${dates}${cur?' · '+Math.round(pf*100)+' % etapy':''}</div>`}<div><b>${p.t}</b></div><span class="kgm">${p.kg}</span>${li(p.wk,{...o,h:'V týdnu v kamionu'})}${li(p.we,{...o,h:'O víkendu'})}${li(p.food,{...o,h:'Jídlo, pití a výbava'})}</div></li>`;}).join('');
 }
 renderPrep();
 shop();prods();renderCombos();calc();route();bkStatus();
